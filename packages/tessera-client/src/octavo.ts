@@ -2,6 +2,13 @@ import { isSecureUrl, type Fetch } from "./config";
 import { AccountError, readOctavoError } from "./errors";
 import { isoTime, isRecord, readJson, text } from "./json";
 import { CLIENT_VERSION_HEADER, noticeIn, type OctavoNotice } from "./notice";
+import {
+  parseReferrals,
+  parseTrial,
+  type OctavoDeviceProof,
+  type OctavoReferrals,
+  type OctavoTrial,
+} from "./referrals";
 
 export const OCTAVO_SESSION_HEADER = "x-octavo-session-id";
 
@@ -143,6 +150,8 @@ export interface OctavoPlanUsage {
   features?: Partial<Record<OctavoFeature, boolean>>;
   /** Missing when the account has none. They can be used also when `closed`. */
   testModels?: OctavoTestModelUsage[];
+  /** Missing for everyone who was not invited. */
+  trial?: OctavoTrial;
 }
 
 /** Calendar days in the time zone, both included; Octavo takes at most 400. */
@@ -313,6 +322,33 @@ export class OctavoClient {
     return this.link("/v1/billing/credits", { credits });
   }
 
+  /** Whom the account invited, and its link once it has one. */
+  referrals(): Promise<OctavoReferrals> {
+    return this.readReferrals();
+  }
+
+  /** Makes the account's link to invite friends; later it is the same one. */
+  createReferralLink(device: OctavoDeviceProof): Promise<OctavoReferrals> {
+    return this.readReferrals(post({ device }));
+  }
+
+  /** Begins the trial; asked again, it is the same one. */
+  async beginTrial(device: OctavoDeviceProof): Promise<OctavoTrial> {
+    const body = await this.request("/v1/trial", post({ device }));
+    const trial = isRecord(body) ? parseTrial(body.trial) : undefined;
+    if (!trial) throw invalidResponse();
+    return trial;
+  }
+
+  private async readReferrals(init?: RequestInit): Promise<OctavoReferrals> {
+    const referrals = parseReferrals(
+      await this.request("/v1/referrals", init),
+      isSecureUrl,
+    );
+    if (!referrals) throw invalidResponse();
+    return referrals;
+  }
+
   /** The address where the subscription is managed. */
   portalUrl(): Promise<string> {
     return this.link("/v1/billing/portal");
@@ -481,6 +517,7 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
   });
   if (windows.length === 0 || windows.length !== body.windows.length)
     return undefined;
+  const trial = parseTrial(body.trial);
   return {
     plan,
     ...(body.open === false ? { closed: true as const } : {}),
@@ -490,6 +527,7 @@ export function parsePlanUsage(body: unknown): OctavoPlanUsage | undefined {
     ...parseLimits(body.limits),
     ...parseFeatures(body.features),
     ...parseTestModels(body.testModels),
+    ...(trial ? { trial } : {}),
   };
 }
 

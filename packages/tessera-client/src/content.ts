@@ -6,6 +6,7 @@ import {
   type OctavoFeature,
   type OctavoPrices,
 } from "./octavo";
+import { parseReferralRules, type OctavoReferralRules } from "./referrals";
 
 /** One plan as Octavo describes it to people. Its `id` is opaque. */
 export interface OctavoContentPlan {
@@ -83,6 +84,8 @@ export interface OctavoContent {
   features: Partial<Record<OctavoFeature, OctavoContentFeature>>;
   /** Those that not every plan has, in Octavo's order. */
   models: OctavoPlanModel[];
+  /** Missing while friends cannot be invited, and then nothing shows of it. */
+  referrals?: OctavoReferralRules;
 }
 
 /** The readable part of an answer. What is missing comes from an older one. */
@@ -94,6 +97,7 @@ export interface OctavoServedContent {
   usageHints?: Partial<OctavoUsageHints>;
   features?: OctavoContent["features"];
   models?: OctavoPlanModel[];
+  referrals?: OctavoReferralRules;
 }
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -132,6 +136,7 @@ export function parseOctavoContent(
   if (!isRecord(body)) return undefined;
   const plans = parsePlans(body.plans);
   const usageHints = parseUsageHints(body.usageHints);
+  const referrals = parseReferralRules(body.referrals);
   const { notes, modelNotices, changeNotes, features, models } = body;
   const content: OctavoServedContent = {
     ...(plans.length > 0 ? { plans } : {}),
@@ -160,6 +165,7 @@ export function parseOctavoContent(
     ...(Object.keys(usageHints).length > 0 ? { usageHints } : {}),
     ...(isRecord(features) ? { features: parseFeatures(features) } : {}),
     ...(Array.isArray(models) ? { models: parsePlanModels(models) } : {}),
+    ...(referrals ? { referrals } : {}),
   };
   return Object.keys(content).length > 0 ? content : undefined;
 }
@@ -169,8 +175,14 @@ export function fillOctavoContent(
   content: OctavoServedContent,
   older: OctavoServedContent,
 ): OctavoServedContent {
-  // Which plan has what is only what Octavo says now: an older rule is gone.
-  const { features: _features, models: _models, ...kept } = older;
+  // Which plan has what, and whether friends can be invited, is only what
+  // Octavo says now: an older rule is gone.
+  const {
+    features: _features,
+    models: _models,
+    referrals: _referrals,
+    ...kept
+  } = older;
   return {
     ...kept,
     ...content,
@@ -209,6 +221,7 @@ export function completeOctavoContent(
     usageHints: { ...builtIn.usageHints, ...filled.usageHints },
     features: filled.features ?? {},
     models: filled.models ?? [],
+    ...(filled.referrals ? { referrals: filled.referrals } : {}),
   };
 }
 

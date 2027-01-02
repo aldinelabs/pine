@@ -62,6 +62,14 @@ export {
   type OctavoUsageRecord,
   type OctavoUsageShare,
 } from "./octavo";
+export type {
+  OctavoDeviceProof,
+  OctavoReferralFriend,
+  OctavoReferralReward,
+  OctavoReferralRules,
+  OctavoReferrals,
+  OctavoTrial,
+} from "./referrals";
 export {
   AccountSession,
   type AccountStore,
