@@ -8,7 +8,7 @@ import {
   DEFAULT_CONNECTION_REPORTS_ENABLED,
 } from "../../shared/connectionReports";
 import { SIDE_CHAT_EVENT_CHANNEL } from "../../shared/sideChats";
-import type { PineSessionNotice } from "../../shared/sessions";
+import { sessionNoticeOf, type PineSessionNotice } from "../../shared/sessions";
 import { realpath, rm } from "node:fs/promises";
 import { hostname } from "node:os";
 import path from "node:path";
@@ -358,7 +358,14 @@ export class PineCore {
     // Last, so that everything an answer turns on or off is there.
     core.accountFlags?.start();
     // Likewise WeChat remote; it reports its own failures in its status.
-    void core.wechat.start().catch(() => undefined);
+    // A report the Orchestrator has yet to hear may be for WeChat.
+    void core.wechat
+      .start()
+      .catch(() => undefined)
+      .then(() => core.assistant.start())
+      .catch((error: unknown) =>
+        console.error("Failed to give the Orchestrator its reports.", error),
+      );
     void core.automations
       .start()
       .catch((error: unknown) =>
@@ -1560,6 +1567,9 @@ export class PineCore {
         responseSpeed: agentEvent.responseSpeed,
         promptCache: agentEvent.promptCache,
       });
+    } else if (agentEvent.type === "message-end") {
+      const reportId = sessionNoticeOf(agentEvent.message)?.reportId;
+      if (reportId) this.assistant.reportTaken(reportId);
     } else if (agentEvent.type === "session-updated") {
       this.runtimes.updateSessionSummary(
         agentEvent.sessionId,
@@ -1614,6 +1624,7 @@ export class PineCore {
           agentEvent.type === "run-state" && agentEvent.state === "failed"
             ? "failed"
             : "idle",
+          aborted !== undefined,
         )
         .catch((error: unknown) =>
           console.error("Failed to deliver an Assistant reminder.", error),

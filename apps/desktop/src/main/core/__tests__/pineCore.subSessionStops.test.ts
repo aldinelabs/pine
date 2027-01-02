@@ -21,6 +21,7 @@ interface Internals {
 function fixture() {
   const assistant = {
     turnEnded: vi.fn(() => Promise.resolve()),
+    reportTaken: vi.fn(),
   };
   const core = Object.create(PineCore.prototype) as PineCore;
   Object.assign(core, {
@@ -140,6 +141,36 @@ describe("a sub-session's stopped turn", () => {
       "stopped",
       expect.anything(),
     );
+  });
+});
+
+describe("the Orchestrator's reports", () => {
+  it("are taken once its conversation has them", () => {
+    const { assistant, internals } = fixture();
+    const details = { sessionId, projectId: "p", state: "finished" };
+    const message = { role: "custom", customType: "pine.session-notice" };
+    for (const given of [details, { ...details, reportId: "r1" }])
+      internals.routeAgentEvent({
+        type: "message-end",
+        sessionId,
+        messageId: "m",
+        message: { ...message, details: given },
+      });
+
+    expect(assistant.reportTaken).toHaveBeenCalledExactlyOnceWith("r1");
+  });
+
+  it("learn of a turn that was stopped", () => {
+    const { assistant, internals } = fixture();
+    internals.routeAgentEvent(runState("aborting"));
+    internals.routeAgentEvent(runState("idle"));
+    internals.routeAgentEvent(runState("running"));
+    internals.routeAgentEvent(runState("idle"));
+
+    expect(assistant.turnEnded.mock.calls).toEqual([
+      [sessionId, "idle", true],
+      [sessionId, "idle", false],
+    ]);
   });
 });
 

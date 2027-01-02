@@ -27,7 +27,7 @@ interface ProviderRequest {
 }
 
 type Reply =
-  | { text: string }
+  | { text: string; until?: Promise<unknown> }
   | { toolCall: { name: string; arguments: Record<string, unknown> } };
 
 interface TestSession {
@@ -73,6 +73,14 @@ async function mockProvider(replies: Reply[]) {
       response.writeHead(200, { "content-type": "text/event-stream" });
       if ("text" in reply) {
         response.write(chunk({ role: "assistant", content: reply.text }, null));
+        if (reply.until) {
+          // The turn goes on until the test lets it end, or stops it.
+          void reply.until.then(() => {
+            response.write(chunk({}, "stop"));
+            response.end("data: [DONE]\n\n");
+          });
+          return;
+        }
         response.write(chunk({}, "stop"));
       } else {
         response.write(
@@ -555,5 +563,96 @@ describe("the Assistant's conversation", () => {
     expect(sources).toContain(
       "User: Which course goes first? The Rust course.",
     );
+  });
+});
+
+describe("reports that come in while the Orchestrator works", () => {
+  const report = {
+    sessionId: "22222222-2222-4222-8222-222222222222",
+    projectId: "44444444-4444-4444-8444-444444444444",
+    state: "finished" as const,
+    reportId: "report-1",
+  };
+  const words = "<last-reply>The home page is fixed</last-reply>";
+
+  /** The Orchestrator answering, with a message and a report in its queue. */
+  async function working() {
+    let finish = () => undefined as void;
+    const until = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const provider = await mockProvider([
+      { text: "Looking", until },
+      { text: "Done." },
+      { text: "Done." },
+    ]);
+    const runtime = testRuntime();
+    const created = await runtime.createSession(
+      await assistantLocation(provider.port),
+    );
+    const { id } = created.session;
+    await runtime.prompt(id, "How is the home page?");
+    await vi.waitFor(() => expect(provider.requests).toHaveLength(1));
+    await runtime.prompt(id, "And the blog?", "steer");
+    await runtime.notifySession(id, report, words);
+    const idle = () =>
+      (
+        liveSession(runtime, id) as unknown as { waitForIdle(): Promise<void> }
+      ).waitForIdle();
+    /** How often the report is in what the model last read. */
+    const heard = () =>
+      JSON.stringify(provider.requests.at(-1)?.messages).split(
+        "The home page is fixed",
+      ).length - 1;
+    return { runtime, id, provider, finish, idle, heard };
+  }
+
+  it("keeps a report when the user withdraws a waiting message", async () => {
+    const { runtime, id, finish, idle, heard } = await working();
+
+    await runtime.dequeueSteering(id, "And the blog?");
+    finish();
+    await idle();
+
+    expect(heard()).toBe(1);
+  });
+
+  it.each(["And the blog?", undefined])(
+    "keeps a report when the user sends a waiting message now (%s)",
+    async (message) => {
+      const { runtime, id, provider, idle, heard } = await working();
+
+      await runtime.sendSteeringNow(id, message);
+      await vi.waitFor(() => expect(provider.requests).toHaveLength(2));
+      await idle();
+
+      expect(heard()).toBe(1);
+    },
+  );
+
+  it("takes a report again that a stopped turn never took", async () => {
+    const { runtime, id, provider, idle, heard } = await working();
+    // What the user wrote stays with them; only the report comes again.
+    await runtime.dequeueSteering(id, "And the blog?");
+
+    await runtime.abort(id);
+    expect(heard()).toBe(0);
+    await runtime.notifySession(id, report, words);
+    await vi.waitFor(() => expect(provider.requests).toHaveLength(2));
+    await idle();
+
+    expect(heard()).toBe(1);
+  });
+
+  it("takes a report once, however often Pine sends it", async () => {
+    const { runtime, id, provider, finish, idle, heard } = await working();
+    await runtime.notifySession(id, report, words);
+    finish();
+    await idle();
+    await runtime.notifySession(id, report, words);
+    await idle();
+
+    expect(heard()).toBe(1);
+    expect(provider.requests).toHaveLength(2);
   });
 });

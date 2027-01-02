@@ -56,6 +56,10 @@ import {
   listOrchestratorSessions,
   listProjectSessions,
 } from "../recentSessions";
+import {
+  OrchestratorFollows,
+  type OrchestratorReport,
+} from "./orchestratorFollows";
 import type { PineCore } from "./pineCore";
 import {
   answerSessionOperation,
@@ -254,6 +258,10 @@ interface PendingWake {
   label: string;
   /** Shown as a desktop notification once the reply is written. */
   desktop: boolean;
+  /** The report it is for; its reply comes only once `taken`. */
+  reportId?: string;
+  /** The conversation has the report, so the turn that ends next answers it. */
+  taken?: true;
 }
 
 /** Where the latest message to the Assistant came from, and its limit. */
@@ -309,8 +317,23 @@ export class AssistantService {
   locale: () => "en-US" | "zh-CN" = () => "en-US";
   /** Wake-ups whose reply has yet to reach the user. */
   private wakes: PendingWake[] = [];
+  /** What its conversation has yet to take. */
+  private readonly follows: OrchestratorFollows;
+  /** Reports handed to the agent, which may still hold them in its queue. */
+  private readonly sent = new Set<string>();
 
-  constructor(private readonly core: PineCore) {}
+  constructor(private readonly core: PineCore) {
+    this.follows = new OrchestratorFollows(
+      () => core.repository.dataPaths(TEMP).projectRoot,
+    );
+  }
+
+  /** Takes up the reports an earlier run of Pine could not hand over. */
+  async start(): Promise<void> {
+    const { reports } = await this.follows.read();
+    for (const thread of new Set(reports.map((report) => report.threadId)))
+      await this.deliverWaiting(thread);
+  }
 
   /**
    * The Assistant's conversations, newest first: the No Project sessions
@@ -432,7 +455,7 @@ export class AssistantService {
           : this.turn.ceiling
         : turn.ceiling;
     this.turn = { source: turn.source, ...(ceiling ? { ceiling } : {}) };
-    return this.core.runtimes.prompt(
+    const result = await this.core.runtimes.prompt(
       sender,
       {
         locale: request.locale,
@@ -448,6 +471,9 @@ export class AssistantService {
       },
       sender === clientId ? options : { ...options, focus: false },
     );
+    // Reports that could not be handed over before join the turn.
+    if (thread) this.deliverWaitingSoon(thread);
+    return result;
   }
 
   /**
@@ -509,6 +535,19 @@ export class AssistantService {
    */
   sessionsDeleted(sessionIds: readonly string[]): void {
     this.wakes = this.wakes.filter((wake) => !sessionIds.includes(wake.thread));
+    void this.follows
+      .change(({ reports }) =>
+        reports.some((report) => sessionIds.includes(report.threadId))
+          ? {
+              reports: reports.filter(
+                (report) => !sessionIds.includes(report.threadId),
+              ),
+            }
+          : undefined,
+      )
+      .catch((error: unknown) =>
+        console.error("Failed to drop an Orchestrator's reports.", error),
+      );
   }
 
   /**
@@ -859,14 +898,6 @@ export class AssistantService {
   }
 
   /**
-   * Adds a notice to the Assistant's conversation when a session it
-   * dispatched ends a turn or waits for approval. A turn that ends wakes
-   * it to relay the result where the work was asked for: WeChat, for a
-   * session dispatched from there, while WeChat can take it; otherwise its
-   * conversation and a desktop notification. An approval waits on its own
-   * card instead.
-   */
-  /**
    * An automation run ended that its automation tells the Orchestrator
    * about: it hears of it as of a dispatched session's report, and may tell
    * the user or stay quiet. Nothing happens before the user has an
@@ -916,27 +947,63 @@ export class AssistantService {
     );
   }
 
+  /**
+   * Adds a notice to the Assistant's conversation when a session it
+   * dispatched ends a turn or waits for approval. A turn that ends wakes
+   * it to relay the result where the work was asked for: WeChat, for a
+   * session dispatched from there, while WeChat can take it; otherwise its
+   * conversation and a desktop notification. An approval waits on its own
+   * card instead. A result is kept on disk until the conversation has it.
+   */
   async relay(
     thread: string,
     notice: PineSessionNotice,
     content: string,
   ): Promise<void> {
-    await this.liveThread(thread);
-    const relays = notice.state !== "awaiting-approval";
-    const label =
-      notice.title ??
-      (isTemporaryWorkspace(notice.projectId)
-        ? "No Project"
-        : ((
-            await this.core.repository
-              .get(notice.projectId)
-              .catch(() => undefined)
-          )?.name ?? ""));
-    if (relays) {
+    const report: OrchestratorReport = {
+      id: randomUUID(),
+      threadId: thread,
+      notice,
+      content,
+    };
+    // By the time it could be sent again, an approval may be decided.
+    if (notice.state === "awaiting-approval") {
+      await this.liveThread(thread);
+      await this.core.agentHost.notifySession(thread, notice, content, {
+        triggerTurn: false,
+      });
+      return;
+    }
+    await this.follows
+      .change(({ reports }) => ({ reports: [...reports, report] }))
+      .catch((error: unknown) =>
+        console.error("Failed to keep a report for the Orchestrator.", error),
+      );
+    if (!(await this.deliver(report)))
+      this.notifyDesktop(await this.labelOf(notice));
+    this.deliverWaitingSoon(thread, report.id);
+  }
+
+  private async labelOf(notice: PineSessionNotice): Promise<string> {
+    if (notice.title !== undefined) return notice.title;
+    if (isTemporaryWorkspace(notice.projectId)) return "No Project";
+    const project = await this.core.repository
+      .get(notice.projectId)
+      .catch(() => undefined);
+    return project?.name ?? "";
+  }
+
+  /** Hands a report to the conversation, waking it; false when it cannot. */
+  private async deliver(report: OrchestratorReport): Promise<boolean> {
+    const { id, threadId: thread, notice, content } = report;
+    let delivered = false;
+    try {
+      await this.liveThread(thread);
       const source: AssistantTurnSource =
-        this.core.wechat.originOf(notice.sessionId) === "wechat"
+        report.source ??
+        (this.core.wechat.originOf(notice.sessionId) === "wechat"
           ? "wechat"
-          : "desktop";
+          : "desktop");
       // Like a reminder: what the relay starts stays fully supervised.
       if (this.core.sessionActivity(thread) === "idle")
         this.turn = { source, ceiling: "let-me-review" };
@@ -947,18 +1014,75 @@ export class AssistantService {
           projectId: notice.projectId,
         }).catch(() => false)) ??
           false);
-      this.wakes.push({ thread, label, desktop: !toWeChat });
+      const wake = this.wakes.find((known) => known.reportId === id);
+      if (wake) wake.desktop = !toWeChat;
+      else
+        this.wakes.push({
+          thread,
+          label: await this.labelOf(notice),
+          desktop: !toWeChat,
+          reportId: id,
+        });
+      this.sent.add(id);
+      ({ delivered } = await this.core.agentHost.notifySession(
+        thread,
+        { ...notice, reportId: id },
+        content,
+        { triggerTurn: true },
+      ));
+    } catch (error) {
+      console.error("Failed to give the Orchestrator a report.", error);
     }
-    const delivered = await this.core.agentHost.notifySession(
-      thread,
-      notice,
-      content,
-      { triggerTurn: relays },
+    if (delivered) return true;
+    this.sent.delete(id);
+    this.wakes = this.wakes.filter((wake) => wake.reportId !== id);
+    return false;
+  }
+
+  /**
+   * Hands over again what the conversation never took: the user stopped its
+   * turn first, or it could not be reached. The agent takes a report once.
+   */
+  private async deliverWaiting(thread: string, except?: string): Promise<void> {
+    const waiting = (await this.follows.read()).reports.filter(
+      (report) => report.threadId === thread && report.id !== except,
     );
-    if (relays && !delivered.delivered) {
-      this.wakes = this.wakes.filter((wake) => wake.thread !== thread);
-      this.notifyDesktop(label);
+    if (waiting.length === 0) return;
+    if (!(await this.isConversation(thread, TEMP))) {
+      await this.follows.change(({ reports }) => ({
+        reports: reports.filter((report) => report.threadId !== thread),
+      }));
+      return;
     }
+    for (const report of waiting) {
+      // In the queue of the turn that runs, which will get to it.
+      if (
+        this.sent.has(report.id) &&
+        this.core.sessionActivity(thread) !== "idle"
+      )
+        continue;
+      await this.deliver(report);
+    }
+  }
+
+  private deliverWaitingSoon(thread: string, except?: string): void {
+    void this.deliverWaiting(thread, except).catch((error: unknown) =>
+      console.error("Failed to give the Orchestrator its reports.", error),
+    );
+  }
+
+  /** The conversation has a report now: it is in its transcript. */
+  reportTaken(reportId: string): void {
+    for (const wake of this.wakes)
+      if (wake.reportId === reportId) wake.taken = true;
+    this.sent.delete(reportId);
+    void this.follows
+      .change(({ reports }) => ({
+        reports: reports.filter((report) => report.id !== reportId),
+      }))
+      .catch((error: unknown) =>
+        console.error("Failed to drop a report the Orchestrator has.", error),
+      );
   }
 
   /**
@@ -1003,12 +1127,20 @@ export class AssistantService {
   /**
    * A turn of some session ended. When it was the Assistant answering a
    * wake-up that WeChat will not carry, its reply becomes a desktop
-   * notification.
+   * notification. A report it had yet to take stays for the turn that does;
+   * once the user stopped the one it waited in, that is a new one.
    */
-  async turnEnded(sessionId: string, state: "idle" | "failed"): Promise<void> {
-    const pending = this.wakes.filter((wake) => wake.thread === sessionId);
+  async turnEnded(
+    sessionId: string,
+    state: "idle" | "failed",
+    stopped = false,
+  ): Promise<void> {
+    if (stopped) this.deliverWaitingSoon(sessionId);
+    const pending = this.wakes.filter(
+      (wake) => wake.thread === sessionId && (wake.taken || state === "failed"),
+    );
     if (!pending.length) return;
-    this.wakes = this.wakes.filter((wake) => wake.thread !== sessionId);
+    this.wakes = this.wakes.filter((wake) => !pending.includes(wake));
     const desktop = pending.filter((wake) => wake.desktop);
     if (!desktop.length) return;
     let reply: string | undefined;

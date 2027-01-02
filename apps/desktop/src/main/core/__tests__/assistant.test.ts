@@ -78,7 +78,10 @@ const roots: string[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+    // What is still being written to them may end a moment later.
+    roots
+      .splice(0)
+      .map((root) => rm(root, { recursive: true, force: true, maxRetries: 5 })),
   );
 });
 
@@ -230,6 +233,19 @@ const dispatch = {
   locale: "zh-CN" as const,
 };
 
+/** The conversation has every report handed to it, as its transcript says. */
+function take({
+  service,
+  agentHost,
+}: Pick<Awaited<ReturnType<typeof fixture>>, "service" | "agentHost">) {
+  const calls = agentHost.notifySession.mock.calls as unknown as [
+    string,
+    PineSessionNotice,
+  ][];
+  for (const [, { reportId }] of calls)
+    if (reportId) service.reportTaken(reportId);
+}
+
 const notice = (state: PineSessionNotice["state"]): PineSessionNotice => ({
   sessionId: DISPATCHED,
   projectId: BLOG,
@@ -371,7 +387,7 @@ describe("the Assistant's dispatches", () => {
     );
     expect(agentHost.notifySession).toHaveBeenCalledExactlyOnceWith(
       ASSISTANT_SESSION,
-      notice("finished"),
+      { ...notice("finished"), reportId: expect.any(String) },
       "<notice/>",
       { triggerTurn: true },
     );
@@ -402,6 +418,7 @@ describe("the Assistant's dispatches", () => {
         projectId: BLOG,
         state: "finished",
         title: "Daily digest",
+        reportId: expect.any(String),
       },
       expect.stringContaining("<summary>Three new posts.</summary>"),
       { triggerTurn: true },
@@ -611,7 +628,7 @@ describe("the Assistant's desktop conversation", () => {
   });
 
   it("relays in WeChat what was asked there, and on the desktop otherwise", async () => {
-    const { service, wechat } = await fixture();
+    const { service, wechat, agentHost } = await fixture();
     const notify = vi.fn();
     service.notify = notify;
     service.onWakeForWeChat = vi.fn(() => Promise.resolve(true));
@@ -622,23 +639,26 @@ describe("the Assistant's desktop conversation", () => {
       sessionId: DISPATCHED,
       projectId: BLOG,
     });
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
     expect(notify).not.toHaveBeenCalled();
 
     // WeChat cannot take it now: the relay shows on the desktop.
     service.onWakeForWeChat = vi.fn(() => Promise.resolve(false));
     await service.relay(ASSISTANT_SESSION, notice("finished"), "c");
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
     expect(notify).toHaveBeenCalledOnce();
   });
 
   it("relays on the desktop a dispatch asked for there", async () => {
-    const { service } = await fixture();
+    const { service, agentHost } = await fixture();
     const notify = vi.fn();
     service.notify = notify;
     service.onWakeForWeChat = vi.fn(() => Promise.resolve(true));
 
     await service.relay(ASSISTANT_SESSION, notice("finished"), "d");
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
 
     expect(service.onWakeForWeChat).not.toHaveBeenCalled();
@@ -646,7 +666,7 @@ describe("the Assistant's desktop conversation", () => {
   });
 
   it("shows nothing when the Orchestrator stayed quiet", async () => {
-    const { runtimes, service } = await fixture();
+    const { runtimes, service, agentHost } = await fixture();
     const notify = vi.fn();
     service.notify = notify;
     // An older reply, then the report whose turn wrote nothing.
@@ -672,6 +692,7 @@ describe("the Assistant's desktop conversation", () => {
     });
 
     await service.relay(ASSISTANT_SESSION, notice("finished"), "d");
+    take({ service, agentHost });
     await service.turnEnded(ASSISTANT_SESSION, "idle");
 
     expect(notify).not.toHaveBeenCalled();
@@ -687,6 +708,89 @@ describe("the Assistant's desktop conversation", () => {
     await service.turnEnded(ASSISTANT_SESSION, "idle");
 
     expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("a report its conversation has yet to take", () => {
+  async function reporting() {
+    const parts = await fixture();
+    listOrchestratorSessions.mockResolvedValue([storedConversation]);
+    const activity = vi.fn(() => "running");
+    Object.assign(parts.core, { sessionActivity: activity });
+    activity.mockReturnValue("idle");
+    const notify = vi.fn();
+    parts.service.notify = notify;
+    const handedOver = () =>
+      (
+        parts.agentHost.notifySession.mock.calls as unknown as [
+          string,
+          PineSessionNotice,
+          string,
+        ][]
+      ).map(([, , content]) => content);
+    return { ...parts, activity, notify, handedOver };
+  }
+
+  it("comes again once the user stopped the turn it waited in", async () => {
+    const parts = await reporting();
+    const { service, activity, notify, handedOver } = parts;
+    activity.mockReturnValue("running");
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+
+    activity.mockReturnValue("idle");
+    await service.turnEnded(ASSISTANT_SESSION, "idle", true);
+    await vi.waitFor(() => expect(handedOver()).toEqual(["a", "a"]));
+    expect(notify).not.toHaveBeenCalled();
+
+    // The turn it starts is the one whose reply the user hears of.
+    take(parts);
+    await service.turnEnded(ASSISTANT_SESSION, "idle");
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
+  it("does not come again once it was taken", async () => {
+    const parts = await reporting();
+    await parts.service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+    take(parts);
+
+    await parts.service.turnEnded(ASSISTANT_SESSION, "idle", true);
+    await parts.service.start();
+
+    expect(parts.handedOver()).toEqual(["a"]);
+  });
+
+  it("comes with the next message after it could not be handed over", async () => {
+    const { service, runtimes, notify, handedOver } = await reporting();
+    runtimes.resume.mockRejectedValueOnce(new Error("busy"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+    error.mockRestore();
+    expect(handedOver()).toEqual([]);
+    expect(notify).toHaveBeenCalledOnce();
+
+    await service.prompt(7, { locale: "en-US", message: "Any news?" });
+
+    await vi.waitFor(() => expect(handedOver()).toEqual(["a"]));
+  });
+
+  it("survives a restart of Pine", async () => {
+    const { core, service, agentHost, handedOver } = await reporting();
+    agentHost.notifySession.mockResolvedValueOnce({ delivered: false });
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+
+    await new AssistantService(core).start();
+
+    expect(handedOver()).toEqual(["a", "a"]);
+  });
+
+  it("goes with a conversation that was cleared", async () => {
+    const { service, handedOver } = await reporting();
+    await service.relay(ASSISTANT_SESSION, notice("finished"), "a");
+
+    service.sessionsDeleted([ASSISTANT_SESSION]);
+    await service.start();
+
+    expect(handedOver()).toEqual(["a"]);
   });
 });
 

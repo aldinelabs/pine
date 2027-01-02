@@ -1357,7 +1357,11 @@ differences:
   conversation with a desktop notification. Dispatched sessions raise no
   completion sound or notification of their own; the user hears their
   results only from the Orchestrator. A session waiting for approval shows
-  its own approval card and notification instead.
+  its own approval card and notification instead. A result that comes in
+  while the Orchestrator works waits for it: withdrawing or sending a waiting
+  message leaves the result in place, and after the user stops the
+  Orchestrator it starts again for the results it had not read yet. Results it
+  could not read before Pine quit reach it when Pine starts again.
 - It remembers like any No Project session: its notes (such as what the
   user calls a project) are No Project's notes, the This project notes of the
   Memory manager opened from its tab, and it reads the All projects notes too.
