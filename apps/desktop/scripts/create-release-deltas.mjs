@@ -1,11 +1,13 @@
 // Creates the patches from recent releases to the one being published, for one
 // platform. Runs in the release workflow. A release that cannot be patched is
-// left out with a warning: its users download the full version, as before.
+// left out with a warning, and named in failed-<platform>.json: its users
+// download the full version until add-patches.yml has made up for it.
 //
 // Env: DELTA_PLATFORM (darwin-arm64, darwin-x64 or win32-x64),
 // RELEASE_VERSION, ASSETS_DIRECTORY (the new installers), OUTPUT_DIRECTORY,
 // RELEASES_FILE (GitHub's releases, as pages of a list), GITHUB_REPOSITORY,
-// GH_TOKEN, MAX_DELTAS (default 10).
+// GH_TOKEN, MAX_DELTAS (default 10), MANIFEST_FILE (optional: a published
+// manifest, whose patches are not made again).
 import { execFile } from "node:child_process";
 import {
   mkdirSync,
@@ -160,15 +162,24 @@ async function createFrom(base) {
     console.log(
       `::warning::No ${platform} patch from ${base.version}: ${reason}`,
     );
-    return {};
+    return { failed: base.version };
   } finally {
     rmSync(folder, { force: true, recursive: true });
   }
 }
 
 // Releases before one that takes no patches of this format take none either.
+const published = process.env.MANIFEST_FILE
+  ? (JSON.parse(readFileSync(process.env.MANIFEST_FILE, "utf8")).deltas?.[
+      platform
+    ] ?? [])
+  : [];
 const results = await mapUntil(
-  deltaBases(releases.flat(), version, Number(process.env.MAX_DELTAS ?? 10)),
+  deltaBases(
+    releases.flat(),
+    version,
+    Number(process.env.MAX_DELTAS ?? 10),
+  ).filter((base) => !published.some(({ from }) => from === base.version)),
   PARALLEL_DELTAS,
   createFrom,
   (result) => result.skipped === true,
@@ -182,4 +193,8 @@ for (const name of readdirSync(outputDirectory))
 writeFileSync(
   path.join(outputDirectory, `deltas-${platform}.json`),
   `${JSON.stringify({ [platform]: deltas }, null, 2)}\n`,
+);
+writeFileSync(
+  path.join(outputDirectory, `failed-${platform}.json`),
+  `${JSON.stringify(results.flatMap(({ failed }) => failed ?? []))}\n`,
 );

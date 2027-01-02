@@ -1,24 +1,27 @@
 name: add-patches
 
-# Creates the patches that the newest release lacks on one platform, such as
-# after its runner lost the network, and adds them to the update manifest. What
-# is published already stays as it is. Dry run creates them without publishing.
+# Creates the patches that the newest release lacks and adds them to its update
+# manifest. A release starts it by itself when patches are missing, and it
+# starts itself again, on new runners, until none is. What is published already
+# stays as it is. By hand, a dry run creates them without publishing.
 on:
   workflow_dispatch:
     inputs:
-      platform:
-        description: The platform that lacks patches.
+      platforms:
+        description: The platforms to look at, as a JSON list.
         required: true
-        type: choice
-        options:
-          - darwin-arm64
-          - darwin-x64
-          - win32-x64
+        type: string
+        default: '["darwin-arm64", "darwin-x64", "win32-x64"]'
       dry_run:
         description: Create the patches without publishing them.
         required: true
         type: boolean
         default: true
+      attempt:
+        description: Counts up when it starts itself again. Leave it at 1.
+        required: true
+        type: string
+        default: "1"
 
 permissions:
   contents: read
@@ -28,19 +31,70 @@ concurrency:
   group: production-release
   cancel-in-progress: false
 
+env:
+  AWS_DEFAULT_REGION: auto
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+
 jobs:
-  add:
-    name: Add ${{ inputs.platform }} patches
+  manifest:
+    name: Read the published manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      endpoint: ${{ steps.read.outputs.endpoint }}
+      root: ${{ steps.read.outputs.root }}
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Read
+        id: read
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          CONFIG=.pine/release.json
+          if [ "$(jq -r '.r2.enabled' "$CONFIG")" != "true" ]; then
+            echo "R2 is disabled in $CONFIG" >&2
+            exit 1
+          fi
+          PREFIX=$(jq -r '.r2.prefix // ""' "$CONFIG")
+          if [ -n "$PREFIX" ]; then PREFIX="${PREFIX%/}/"; fi
+          ENDPOINT="https://$(jq -r '.r2.accountId' "$CONFIG").r2.cloudflarestorage.com"
+          ROOT="s3://$(jq -r '.r2.bucket' "$CONFIG")/${PREFIX}"
+          aws s3 cp "${ROOT}latest/update.json" update.json \
+            --endpoint-url "$ENDPOINT" --no-progress
+          {
+            echo "endpoint=$ENDPOINT"
+            echo "root=$ROOT"
+            echo "version=$(jq -er '.version' update.json)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Keep the manifest
+        uses: actions/upload-artifact@v6
+        with:
+          name: manifest
+          path: update.json
+          if-no-files-found: error
+          retention-days: 14
+
+  create:
+    name: Create ${{ matrix.platform }} patches
+    needs: manifest
     # Reading a DMG takes macOS; the Windows package unpacks anywhere.
-    runs-on: ${{ inputs.platform == 'win32-x64' && 'ubuntu-latest' || 'macos-26-intel' }}
+    runs-on: ${{ matrix.platform == 'win32-x64' && 'ubuntu-latest' || 'macos-26-intel' }}
+    continue-on-error: true
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platforms) }}
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: auto
-      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-      PLATFORM: ${{ inputs.platform }}
+      GH_TOKEN: ${{ github.token }}
+      DELTA_PLATFORM: ${{ matrix.platform }}
+      RELEASE_VERSION: ${{ needs.manifest.outputs.version }}
     steps:
       # Indexing every file that is unpacked or built slows down the disk.
       - name: Turn off Spotlight
@@ -56,50 +110,32 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Read the published manifest
-        run: |
-          command -v aws || brew install awscli
-          CONFIG=.pine/release.json
-          if [ "$(jq -r '.r2.enabled' "$CONFIG")" != "true" ]; then
-            echo "R2 is disabled in $CONFIG" >&2
-            exit 1
-          fi
-          PREFIX=$(jq -r '.r2.prefix // ""' "$CONFIG")
-          if [ -n "$PREFIX" ]; then PREFIX="${PREFIX%/}/"; fi
-          ENDPOINT="https://$(jq -r '.r2.accountId' "$CONFIG").r2.cloudflarestorage.com"
-          ROOT="s3://$(jq -r '.r2.bucket' "$CONFIG")/${PREFIX}"
-          aws s3 cp "${ROOT}latest/update.json" update.json \
-            --endpoint-url "$ENDPOINT" --no-progress
-          VERSION=$(jq -er '.version' update.json)
-          {
-            echo "ENDPOINT=$ENDPOINT"
-            echo "ROOT=$ROOT"
-            echo "RELEASE_VERSION=$VERSION"
-          } >> "$GITHUB_ENV"
+      - name: Get the manifest
+        uses: actions/download-artifact@v7
+        with:
+          name: manifest
 
       # The very file that people download, or the patches would lead elsewhere.
       - name: Download the published installer
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          SUFFIX="-${PLATFORM}.dmg"
-          if [ "$PLATFORM" = win32-x64 ]; then SUFFIX="-full.nupkg"; fi
+          SUFFIX="-${DELTA_PLATFORM}.dmg"
+          if [ "$DELTA_PLATFORM" = win32-x64 ]; then SUFFIX="-full.nupkg"; fi
           for PAUSE in 10 30 60 0; do
-            if gh release download "v${RELEASE_VERSION}" --clobber \
+            if gh release download "v${RELEASE_VERSION}" \
+              --repo "$GITHUB_REPOSITORY" --clobber \
               --pattern "*${SUFFIX}" --dir release-assets; then break; fi
             if [ "$PAUSE" = 0 ]; then exit 1; fi
             sleep "$PAUSE"
           done
-          if [ "$PLATFORM" != win32-x64 ]; then
-            SHA256=$(jq -er --arg platform "$PLATFORM" '.assets[$platform].sha256' update.json)
+          if [ "$DELTA_PLATFORM" != win32-x64 ]; then
+            SHA256=$(jq -er '.assets[env.DELTA_PLATFORM].sha256' update.json)
             echo "$SHA256  $(echo release-assets/*.dmg)" | shasum -a 256 -c -
           fi
 
       - name: Create patches
         env:
-          GH_TOKEN: ${{ github.token }}
-          DELTA_PLATFORM: ${{ inputs.platform }}
           ASSETS_DIRECTORY: release-assets
+          MANIFEST_FILE: update.json
           OUTPUT_DIRECTORY: release-deltas
           RELEASES_FILE: ${{ runner.temp }}/releases.json
         run: |
@@ -108,21 +144,74 @@ jobs:
             "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RELEASES_FILE"
           node --no-warnings apps/desktop/scripts/create-release-deltas.mjs
 
-      - name: Add them to the manifest
+      - name: Upload patches
+        uses: actions/upload-artifact@v6
+        with:
+          name: deltas-${{ matrix.platform }}
+          path: release-deltas/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Add them to the manifest
+    needs:
+      - manifest
+      - create
+    if: ${{ !cancelled() && needs.manifest.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: read
+    env:
+      PLATFORMS: ${{ inputs.platforms }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Get the manifest
+        uses: actions/download-artifact@v7
+        with:
+          name: manifest
+
+      - name: Download patches
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          pattern: deltas-*
+          path: release-deltas
+          merge-multiple: true
+
+      - name: Add them
         env:
           DELTAS_DIRECTORY: release-deltas
           MANIFEST_FILE: update.json
-        run: node --no-warnings apps/desktop/scripts/add-deltas.mjs
+          RELEASE_VERSION: ${{ needs.manifest.outputs.version }}
+        run: |
+          mkdir -p release-deltas
+          node --no-warnings apps/desktop/scripts/add-deltas.mjs
 
       - name: Publish
         if: ${{ !inputs.dry_run }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          ENDPOINT: ${{ needs.manifest.outputs.endpoint }}
+          ROOT: ${{ needs.manifest.outputs.root }}
+          VERSION: ${{ needs.manifest.outputs.version }}
         run: |
           if ! compgen -G "release-deltas/*.pdelta" > /dev/null; then
             echo "Nothing to add"
             exit 0
           fi
           # Before update.json, which names them.
-          aws s3 cp release-deltas "${ROOT}releases/v${RELEASE_VERSION}/" \
+          aws s3 cp release-deltas "${ROOT}releases/v${VERSION}/" \
             --recursive --exclude "*" --include "*.pdelta" \
             --endpoint-url "$ENDPOINT" --no-progress \
             --content-type application/octet-stream \
@@ -131,3 +220,19 @@ jobs:
             --endpoint-url "$ENDPOINT" --no-progress \
             --content-type application/json \
             --cache-control "no-store,max-age=0"
+
+      # On new runners, as the trouble may be with the ones it had. In the end
+      # the run fails, so that somebody hears of it.
+      - name: Try again for those still missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          MISSING=$(node --no-warnings apps/desktop/scripts/missing-deltas.mjs release-deltas "$PLATFORMS")
+          if [ "$MISSING" = "[]" ]; then exit 0; fi
+          echo "Patches are still missing: $MISSING"
+          if [ "$DRY_RUN" = true ] || [ "$ATTEMPT" -ge 5 ]; then exit 1; fi
+          gh workflow run add-patches.yml --repo "$GITHUB_REPOSITORY" \
+            --ref "$GITHUB_REF_NAME" -f platforms="$MISSING" \
+            -f dry_run=false -f attempt="$((ATTEMPT + 1))"

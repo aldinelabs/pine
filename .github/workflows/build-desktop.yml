@@ -3,19 +3,8 @@ name: build-desktop
 on:
   # Manual runs build installers without publishing them.
   workflow_dispatch:
-    inputs:
-      arm64_on_intel:
-        description: Build the macOS arm64 installer on an Intel runner
-        required: false
-        type: boolean
-        default: true
   workflow_call:
     inputs:
-      arm64_on_intel:
-        description: Build the macOS arm64 installer on an Intel runner
-        required: false
-        type: boolean
-        default: true
       require_windows_signing:
         description: Fail when the Windows signing certificate is unavailable
         required: false
@@ -101,11 +90,11 @@ jobs:
 
   build-macos:
     name: Build macOS ${{ matrix.arch }}
-    # Both build on Intel runners by default: GitHub often has no Apple silicon
+    # Both build on Intel runners: GitHub often has no Apple silicon
     # runner to give, and a job that waits too long is cancelled. An Intel
     # runner cannot start the arm64 app, so check that installer on a Mac with
     # Apple silicon after a release (docs/release.md).
-    runs-on: ${{ (matrix.arch == 'x64' || inputs.arm64_on_intel) && 'macos-26-intel' || 'macos-latest' }}
+    runs-on: macos-26-intel
     # Runs beside Check; callers that need a checked build depend on the
     # whole workflow, which still fails when Check does.
     strategy:
@@ -133,24 +122,15 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
-      # Not on Intel runners: unpacking the cache there takes longer than a
+      # No Bun cache here: unpacking it on these runners takes longer than a
       # fresh install.
-      - name: Cache Bun packages
-        if: runner.arch == 'ARM64'
-        uses: actions/cache@v6
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-
 
       # The build tools need the runner's binaries and the app needs the
       # target's; they differ when arm64 is built on Intel.
       - name: Install dependencies
-        env:
-          HOST_ARCH: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
         run: >-
           bun install --frozen-lockfile
-          --cpu="$HOST_ARCH" --cpu=${{ matrix.arch }}
+          --cpu=x64 --cpu=${{ matrix.arch }}
 
       - name: Apply release version
         if: inputs.release_version != ''

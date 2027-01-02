@@ -27,7 +27,7 @@ jobs:
       matrix:
         os:
           - windows-latest
-          - macos-latest
+          - macos-26-intel
     defaults:
       run:
         shell: bash
@@ -93,7 +93,7 @@ jobs:
               (cd apps/desktop && bunx electron-forge make --platform=win32 --arch=x64 --targets squirrel)
               mv apps/desktop/out/make/squirrel.windows/x64/* "packages-under-test/$VERSION/"
             else
-              (cd apps/desktop && bunx electron-forge make --platform=darwin --arch=arm64 --targets dmg)
+              (cd apps/desktop && bunx electron-forge make --platform=darwin --arch=x64 --targets dmg)
               mv "$(find apps/desktop/out/make -name '*.dmg' -print -quit)" "packages-under-test/$VERSION/Pine.dmg"
             fi
           done

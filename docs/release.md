@@ -4,7 +4,7 @@
 
 CI 只在手动运行 `release` workflow 时构建并发布 macOS（Apple Silicon / Intel）DMG 与 Windows x64 安装包。
 
-两个 macOS 安装包和它们的补丁默认都在 Intel 机器上生成，因为 GitHub 经常没有空闲的 Apple 芯片机器，任务会一直排队直到被取消。运行 workflow 时取消勾选 `arm64_on_intel` 可以换回 Apple 芯片机器。Intel 机器无法启动 arm64 应用，会跳过“在打包好的应用里加载依赖”这项检查，所以每次发布后在 Apple 芯片 Mac 上补一次：
+两个 macOS 安装包和它们的补丁都在 Intel 机器上生成，因为 GitHub 经常没有空闲的 Apple 芯片机器，任务会一直排队直到被取消。GitHub 停用 Intel 机器时再换回去。Intel 机器无法启动 arm64 应用，会跳过“在打包好的应用里加载依赖”这项检查，所以每次发布后在 Apple 芯片 Mac 上补一次：
 
 ```sh
 node apps/desktop/scripts/verify-package.mjs 解包后的/Pine.app arm64
@@ -20,8 +20,8 @@ Release 正文先中文后英文；应用内更新提示按界面语言显示其
 
 - 客户端按“已安装版本 → 新版本”找补丁：下载、校验 SHA-256，在单独的进程里用已安装的文件还原新版本，再逐个文件校验 SHA-256；macOS 还会检查代码签名。补丁本身不可用或任何一步校验不通过，就改为完整下载。
 - 补丁格式见 [`updateDelta.ts`](../apps/desktop/src/main/updateDelta.ts)。改动格式时提高 `DELTA_FORMAT` 和 [`.pine/release.json`](../.pine/release.json) 的 `updates.deltaFormat`：这个文件会随应用打包，发布脚本据此判断某个旧版本能不能用补丁。
-- 同时生成 3 个补丁。下载旧安装包失败时会隔一会儿再试，最多试 5 次；某个补丁最终没有生成只会留下警告，不影响发布。
-- 最新版本缺补丁时，手动运行 `add-patches` workflow 补上：选平台，先用默认的 dry run 看结果，再关掉它发布。已经发布的补丁不会改动。
+- 同时生成 3 个补丁。下载旧安装包失败时会隔一会儿再试，最多试 5 次；某个补丁最终没有生成不影响发布。
+- 缺补丁时，发布结束后会自动运行 `add-patches` workflow，在新的机器上补做，只做缺的，已经发布的不动。还缺就再来一轮，最多 5 轮，最后仍缺会以失败结束。也可以手动运行，默认是只生成不发布的 dry run。
 - 本地生成并自检一个补丁（需要 Node 24 和 `zstd`；`.dmg` 需要 macOS）：
 
   ```sh

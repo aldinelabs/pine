@@ -10,13 +10,6 @@ on:
         required: false
         type: string
         default: ""
-      arm64_on_intel:
-        description: >-
-          Build the macOS arm64 installer and the patches on Intel runners.
-          GitHub often has no Apple silicon runner to give.
-        required: false
-        type: boolean
-        default: true
 
 permissions:
   contents: write
@@ -97,12 +90,12 @@ jobs:
     secrets: inherit
     with:
       require_windows_signing: false
-      arm64_on_intel: ${{ inputs.arm64_on_intel }}
       source_ref: ${{ needs.precheck.outputs.source_sha }}
       release_version: ${{ needs.precheck.outputs.version }}
 
   # Patches that update recent versions without the full download. They only
-  # save time, so the release goes on without the ones that fail.
+  # save time, so the release goes on without the ones that fail, and has
+  # add-patches.yml make up for them at its end.
   deltas:
     name: Create ${{ matrix.platform }} patches
     needs:
@@ -110,7 +103,7 @@ jobs:
       - build
     if: needs.precheck.outputs.r2_enabled == 'true'
     # Reading a DMG takes macOS; the Windows package unpacks anywhere.
-    runs-on: ${{ matrix.platform == 'win32-x64' && 'ubuntu-latest' || inputs.arm64_on_intel && 'macos-26-intel' || 'macos-latest' }}
+    runs-on: ${{ matrix.platform == 'win32-x64' && 'ubuntu-latest' || 'macos-26-intel' }}
     continue-on-error: true
     # They take under 10 minutes, and the release waits for them.
     timeout-minutes: 30
@@ -187,6 +180,9 @@ jobs:
     if: >-
       !cancelled() && needs.precheck.result == 'success'
       && needs.build.result == 'success'
+    permissions:
+      actions: write
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -362,6 +358,19 @@ jobs:
           --target "$SOURCE_SHA"
           --title "Pine ${VERSION}"
           --notes-file release-metadata/release-notes.md
+
+      # It waits for this run to end, then works on new runners.
+      - name: Make up for missing patches
+        if: needs.precheck.outputs.r2_enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MISSING=$(node --no-warnings apps/desktop/scripts/missing-deltas.mjs \
+            release-deltas '["darwin-arm64", "darwin-x64", "win32-x64"]')
+          if [ "$MISSING" = "[]" ]; then exit 0; fi
+          echo "::warning::Patches are missing and will be added: $MISSING"
+          gh workflow run add-patches.yml --repo "$GITHUB_REPOSITORY" \
+            --ref "$GITHUB_REF_NAME" -f platforms="$MISSING" -f dry_run=false
 
       # GitHub Releases keeps every version, so R2 only needs the recent ones.
       # Runs after the GitHub release exists; a failure here leaves extra
