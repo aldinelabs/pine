@@ -173,6 +173,20 @@ it("has Octavo's own sentences, and makes and copies the link", async () => {
   expect(writeText).toHaveBeenCalledWith(URL);
 });
 
+it("opens the page with all the rules, where Octavo names one", async () => {
+  const button = '[data-testid="octavo-referrals-full-rules"]';
+  expect((await mountSettings()).find(button).exists()).toBe(false);
+
+  const rulesUrl = "https://aldine.example/en/octavo/referrals/";
+  content = { referrals: { ...RULES, rulesUrl } };
+  const openExternalUrl = vi.fn(() => Promise.resolve());
+  Object.assign(window.pine, { openExternalUrl });
+  const link = (await mountSettings()).get(button);
+  expect(link.text()).toBe("Read the full rules");
+  await link.trigger("click");
+  expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(rulesUrl);
+});
+
 it("tells how far each friend got, without words for what is new", async () => {
   referrals.mockResolvedValue(
     answer({
@@ -261,6 +275,37 @@ it("calls it limited in time only while new friends are let in", async () => {
   expect((await badge()).text()).toBe("Limited time");
   referrals.mockResolvedValue(answer({ open: false, canInvite: false }));
   expect((await badge()).exists()).toBe(false);
+  // Nor to somebody whose own link was turned off.
+  referrals.mockResolvedValue(
+    answer({
+      canInvite: false,
+      link: { url: URL, works: false },
+      friends: [{ number: 1, state: "trial", rewards: [] }],
+    }),
+  );
+  expect((await badge()).exists()).toBe(false);
+});
+
+it("says when the places return once one was used, by Octavo's calendar", async () => {
+  const resetsAt = "2027-02-01T00:00:00.000Z";
+  const places = async (left: number) => {
+    referrals.mockResolvedValue(
+      answer({ places: { total: 2, left, resetsAt } }),
+    );
+    return (await mountSettings())
+      .get('[data-testid="octavo-referrals-places"]')
+      .text();
+  };
+  const zone = process.env.TZ;
+  // It is still January there.
+  process.env.TZ = "America/Vancouver";
+  try {
+    expect(await places(1)).toContain("All of them return on Feb 1, 2027.");
+    expect(await places(2)).not.toContain("return");
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
 });
 
 it("keeps showing what was begun once invitations stopped", async () => {

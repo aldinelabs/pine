@@ -115,7 +115,8 @@ click.
   plans. "Got it" closes each of these for good, in every window. Nothing is
   shown after the end. Guide buttons off does not hide it. When a trial cannot
   begin, the message is sent all the same, on the plan there is. Runs of
-  automations never begin a trial. During a trial the usage tip above offers
+  automations never begin a trial. During a trial the usage tip above says
+  when the allowance "Ends with the trial" in place of a reset, and offers
   "Subscribe" and "Buy credits".
 - Octavo service notice: while Octavo has something to say about itself, such
   as maintenance, Pine shows it after Octavo's next reply to a signed-in
@@ -2206,11 +2207,14 @@ the user opens themselves do not pulse.
     - Invite friends: only while Octavo offers it to the account, or when the
       account already invited somebody; otherwise nothing in Pine mentions it.
       "Limited time" stands beside the heading while new invitations are
-      accepted.
-      The rules, with all numbers, come from Octavo. "Create invitation link"
+      accepted and the account can invite.
+      The rules, with all numbers, come from Octavo, and "Read the full rules"
+      below them opens the page with all of them in the browser, where Octavo
+      names one. "Create invitation link"
       makes the account's link, which stays the same from then on and has "Copy
       link". Below are "Credits received", "Credits to come" and "Rewards left
-      for friends' use" with the date when they return, if they do. Each friend
+      for friends' use", with the date when they return once one was used, if
+      they do. Each friend
       is listed as "Friend" and a number, newest first, with the day they signed
       up, how far they got, and the credits for their use and their
       subscription: received and until when they are valid, expected and when,

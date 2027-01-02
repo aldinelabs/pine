@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CopyIcon, LinkIcon } from "@lucide/vue";
+import { CopyIcon, ExternalLinkIcon, LinkIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
@@ -66,10 +66,11 @@ const known = <Value extends string>(
 ): Value | undefined => values.find((each) => each === value);
 const formatCount = (count: number) =>
   new Intl.NumberFormat(locale.value).format(count);
-const formatDate = (time: string) =>
-  new Intl.DateTimeFormat(locale.value, { dateStyle: "medium" }).format(
-    new Date(time),
-  );
+const formatDate = (time: string, timeZone?: string) =>
+  new Intl.DateTimeFormat(locale.value, {
+    dateStyle: "medium",
+    timeZone,
+  }).format(new Date(time));
 
 const conditions = computed(() => {
   const { used, paid, credits, limit, review } = props.rules.notes;
@@ -78,6 +79,12 @@ const conditions = computed(() => {
 const link = computed(() => props.referrals.link);
 /** No new invitations are accepted from anyone, perhaps only for now; what was begun goes on. */
 const isStopped = computed(() => !props.referrals.open || !props.rules.open);
+/** Somebody whose link was turned off has nothing to hurry for. */
+const isLimited = computed(
+  () =>
+    !isStopped.value &&
+    (props.referrals.canInvite || link.value?.works === true),
+);
 
 const figures = computed(() => {
   const { credits, places } = props.referrals;
@@ -102,10 +109,11 @@ const figures = computed(() => {
               ...(places.left === 0 && link.value?.works
                 ? [t("preferences.aldineAccount.referrals.noPlaces")]
                 : []),
-              ...(places.resetsAt
+              // With none used, none come back. Octavo's months are of UTC.
+              ...(places.resetsAt && places.left < places.total
                 ? [
                     t("preferences.aldineAccount.referrals.placesReset", {
-                      date: formatDate(places.resetsAt),
+                      date: formatDate(places.resetsAt, "UTC"),
                     }),
                   ]
                 : []),
@@ -187,6 +195,11 @@ async function createLink(): Promise<void> {
   if (problem.value === "referrals-closed") void store.loadReferrals();
 }
 
+function openRules(): void {
+  if (props.rules.rulesUrl)
+    void window.pine.openExternalUrl(props.rules.rulesUrl);
+}
+
 async function copyLink(): Promise<void> {
   if (!link.value) return;
   await navigator.clipboard.writeText(link.value.url);
@@ -202,7 +215,7 @@ async function copyLink(): Promise<void> {
     >
       {{ t("preferences.aldineAccount.referrals.title") }}
       <Badge
-        v-if="!isStopped"
+        v-if="isLimited"
         data-testid="octavo-referrals-limited"
         variant="outline"
       >
@@ -211,7 +224,7 @@ async function copyLink(): Promise<void> {
     </FieldLegend>
 
     <div
-      v-if="rules.notes.friend || conditions.length > 0"
+      v-if="rules.notes.friend || conditions.length > 0 || rules.rulesUrl"
       data-testid="octavo-referrals-rules"
       class="flex flex-col gap-2 text-sm"
     >
@@ -222,6 +235,17 @@ async function copyLink(): Promise<void> {
       >
         <li v-for="note in conditions" :key="note">{{ note }}</li>
       </ul>
+      <Button
+        v-if="rules.rulesUrl"
+        data-testid="octavo-referrals-full-rules"
+        variant="link"
+        size="sm"
+        class="self-start px-0"
+        @click="openRules"
+      >
+        {{ t("preferences.aldineAccount.referrals.fullRules") }}
+        <ExternalLinkIcon data-icon="inline-end" />
+      </Button>
     </div>
 
     <FieldDescription v-if="isStopped" data-testid="octavo-referrals-stopped">
@@ -235,7 +259,7 @@ async function copyLink(): Promise<void> {
           :aria-label="t('preferences.aldineAccount.referrals.link')"
           readonly
           spellcheck="false"
-          class="font-mono text-xs"
+          class="font-mono text-xs text-ellipsis"
           @focus="($event.target as HTMLInputElement).select()"
         />
         <InputGroupAddon align="inline-end">

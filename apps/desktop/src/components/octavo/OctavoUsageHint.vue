@@ -36,7 +36,8 @@ const store = useAldineAccountStore();
 const offers = useOctavoOfferStore();
 const { formatPercent } = useOctavoAllowanceFormat();
 const { content: octavo } = useOctavoContent();
-const { formatResetShort, formatResetFull } = useOctavoResetFormat();
+const { formatResetShort, formatResetFull, formatResetTime } =
+  useOctavoResetFormat();
 
 // Each run may have used much; a long one is followed while it lasts.
 watch(
@@ -90,6 +91,8 @@ const isShown = computed(
   () => warningKey.value !== undefined && warningKey.value !== dismissed.value,
 );
 
+const isTrying = computed(() => store.usage?.trial?.state === "active");
+
 /** Kept while the hint folds away. */
 const content = ref({
   text: "",
@@ -109,13 +112,20 @@ watch(
       left: formatPercent(100 - window.usedPercent),
     };
     const model = testModel.value?.name;
+    // The allowance of a trial does not come back.
+    const ends =
+      model === undefined && isTrying.value && resetAt
+        ? t("preferences.aldineAccount.trial.allowanceEnds", {
+            date: formatResetTime(resetAt) ?? "",
+          })
+        : undefined;
     content.value = {
       text:
         model === undefined
           ? t(`project.octavoUsage.${level}`, figures)
           : t(`project.octavoUsage.testModel.${level}`, { ...figures, model }),
-      reset: formatResetShort(resetAt) ?? "",
-      resetFull: formatResetFull({ resetAt }) ?? "",
+      reset: ends ?? formatResetShort(resetAt) ?? "",
+      resetFull: ends ? "" : (formatResetFull({ resetAt }) ?? ""),
       isUsedUp: level === "used-up",
       canBuy: model === undefined,
     };
@@ -127,8 +137,7 @@ const actions = computed<{ offer: OctavoOffer; label: string }[]>(() => {
   if (!content.value.canBuy) return [];
   const plan = store.usage?.plan ?? "";
   // During a trial, its own plan is what there is to subscribe to.
-  const isTrying = store.usage?.trial?.state === "active";
-  const next = isTrying
+  const next = isTrying.value
     ? octavo.value.plans.find(({ id }) => id === plan)
     : largerOctavoPlans(octavo.value, plan)[0];
   return [
@@ -137,7 +146,7 @@ const actions = computed<{ offer: OctavoOffer; label: string }[]>(() => {
           {
             offer: next.id,
             label:
-              isTrying || isFreeOctavoPlan(octavo.value, plan)
+              isTrying.value || isFreeOctavoPlan(octavo.value, plan)
                 ? t("project.octavoUsage.subscribe")
                 : t("preferences.aldineAccount.upgrade", { plan: next.name }),
           },
@@ -171,7 +180,7 @@ function dismiss(): void {
     <span
       v-if="content.reset"
       class="text-muted-foreground inline-block"
-      :title="content.resetFull"
+      :title="content.resetFull || undefined"
     >
       {{ content.reset }}
     </span>
