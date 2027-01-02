@@ -536,6 +536,67 @@ export default {
       pageDoneDescription: "Vous pouvez fermer cette page et revenir à Pine.",
       pageFailed: "Connexion non effectuée",
       pageFailedDescription: "Revenez à Pine et connectez-vous à nouveau.",
+      trial: {
+        badge: "Essai",
+        active:
+          "Essai jusqu’au {date}. Votre forfait sera ensuite Free, sans aucun prélèvement.",
+        available:
+          "Vous pouvez essayer {plan} pendant {days} jours. L’essai commence avec votre premier message à Octavo, au plus tard le {date}.",
+        review:
+          "Votre essai doit d’abord être confirmé. Vous n’avez rien à faire.",
+        allowanceEnds: "Se termine avec l’essai le {date}",
+        endsNow:
+          "Votre essai se termine dès que vous vous abonnez, et les jours restants ne sont pas ajoutés. L’abonnement est payé immédiatement.",
+        isLost:
+          "Votre essai n’a pas encore commencé. Une fois abonné, vous ne pourrez plus l’utiliser. L’abonnement est payé immédiatement.",
+        continue: "Continuer vers le paiement",
+      },
+      referrals: {
+        title: "Inviter des amis",
+        link: "Lien d’invitation",
+        create: "Créer un lien d’invitation",
+        copy: "Copier le lien",
+        copied: "Lien d’invitation copié",
+        linkOff:
+          "Ce lien ne fonctionne pas pour le moment. Ne le partagez pas pour l’instant.",
+        stopped:
+          "Les nouvelles invitations sont terminées. Les essais commencés par vos amis et ce que vous avez gagné restent acquis.",
+        given: "Crédits reçus",
+        pending: "Crédits à venir",
+        places: "Récompenses d’utilisation restantes",
+        placesReset: "Toutes seront à nouveau disponibles le {date}.",
+        noPlaces:
+          "Votre lien fonctionne toujours, et vos amis reçoivent toujours leur essai.",
+        friend: "Ami {number}",
+        showAll: "Tout afficher ({count})",
+        privacy:
+          "Vos amis apparaissent uniquement sous forme de numéros. Vous ne voyez ni leur nom, ni leur adresse, ni leur compte.",
+        state: {
+          joined: "Inscrit, essai non commencé",
+          expired: "Essai non commencé à temps",
+          trial: "Essaie Octavo",
+          missed: "N’a pas utilisé Octavo assez de jours",
+          used: "A utilisé Octavo",
+          paid: "S’est abonné",
+          done: "Terminé",
+          refunded: "Le paiement a été remboursé",
+          review: "En cours de vérification",
+        },
+        step: { used: "Utilisation", paid: "Abonnement" },
+        reward: {
+          granted: "{credits} reçus, valables jusqu’au {date}",
+          grantedNoDate: "{credits} reçus",
+          pending: "{credits} prévus le {date}",
+          pendingNoDate: "{credits} à venir",
+          review: "{credits} en cours de vérification",
+          none: {
+            no_place: "Aucun crédit : la limite était atteinte",
+            paused: "Aucun crédit : ils étaient suspendus",
+            declined: "Aucun crédit pour cela",
+            refunded: "Aucun crédit : le paiement a été remboursé",
+          },
+        },
+      },
       problem: {
         timeout: "La connexion n’a pas été terminée à temps. Réessayez.",
         denied: "La connexion a été refusée dans le navigateur.",
@@ -559,6 +620,8 @@ export default {
           "Le forfait ne peut pas être modifié pour le moment. Réessayez plus tard ou consultez « Gérer l’abonnement ».",
         "plan-change-unknown":
           "Aucune réponse n’est arrivée : Pine ne sait pas si le changement a été effectué. Vérifiez votre forfait ici avant de réessayer.",
+        "referrals-closed":
+          "Ce compte ne permet pas d’inviter des amis pour le moment.",
         failed: "Un problème est survenu. Réessayez.",
       },
       requestProblem: {
@@ -2038,6 +2101,14 @@ export default {
       switchBack: "Revenir au précédent",
       confirmTitle: "Passer à {model} ?",
       confirmAction: "Changer",
+    },
+    octavoTrial: {
+      available:
+        "Vous pouvez essayer Octavo {plan} pendant {days} jours. L’essai commence avec votre premier message. Votre forfait sera ensuite Free, sans aucun prélèvement.",
+      started:
+        "Votre essai de {plan} a commencé et se termine le {date}. Votre forfait sera ensuite Free, sans aucun prélèvement.",
+      ending:
+        "Votre essai de {plan} se termine le {date}. Vous avez utilisé {used} de son quota. Avec Free, le quota hebdomadaire est plus petit, moins de tâches s’exécutent en même temps et seuls les modèles de Free sont inclus. Rien n’est prélevé.",
     },
     octavoUsage: {
       fast: "Vous consommez votre quota Octavo plus vite qu’il ne se renouvelle : {used} déjà utilisés.",

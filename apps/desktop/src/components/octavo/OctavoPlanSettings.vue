@@ -80,6 +80,9 @@ const problem = ref<AldineAccountProblem | null>(null);
 const pending = ref<{ plan: string } | "subscription" | "confirm" | null>(null);
 const change = ref<PlanChange | null>(null);
 const isConfirmOpen = ref(false);
+/** What subscribing does to the trial, said before the payment page opens. */
+const trialNotice = ref<{ plan: string; text: string } | null>(null);
+const isTrialNoticeOpen = ref(false);
 const { content, isPending, planName } = useOctavoContent();
 
 const usage = computed(() => store.usage);
@@ -91,8 +94,32 @@ const isFree = computed(() => isFreeOctavoPlan(content.value, current.value));
 const formatDate = (time: string, dateStyle: "long" | "medium" = "long") =>
   new Intl.DateTimeFormat(locale.value, { dateStyle }).format(new Date(time));
 
+/** The trial of somebody who was invited, while it can begin or runs. */
+const trial = computed(() => {
+  const held = usage.value?.trial;
+  return subscription.value || held?.state === "ended" ? undefined : held;
+});
+const isTrying = computed(() => trial.value?.state === "active");
+
+const formatTime = (time: string) =>
+  new Intl.DateTimeFormat(locale.value, {
+    dateStyle: "long",
+    timeStyle: "short",
+  }).format(new Date(time));
+
 const description = computed(() => {
   if (store.isPlanUpdating) return t("preferences.aldineAccount.updating");
+  if (trial.value?.state === "active")
+    return t("preferences.aldineAccount.trial.active", {
+      date: formatTime(trial.value.endsAt),
+    });
+  if (trial.value?.state === "available")
+    return t("preferences.aldineAccount.trial.available", {
+      plan: planName(trial.value.plan) ?? "Octavo",
+      days: trial.value.days,
+      date: formatDate(trial.value.startBy),
+    });
+  if (trial.value) return t("preferences.aldineAccount.trial.review");
   if (store.isPlanClosed)
     return t("preferences.aldineAccount.problem.plan-closed");
   const held = subscription.value;
@@ -116,7 +143,11 @@ const description = computed(() => {
 });
 
 const canBuy = computed(
-  () => isDesktop && usage.value && isFree.value && !subscription.value,
+  () =>
+    isDesktop &&
+    usage.value &&
+    (isFree.value || isTrying.value) &&
+    !subscription.value,
 );
 /** Otherwise only the subscription's own page helps, or nothing does. */
 const canChange = computed(
@@ -270,6 +301,26 @@ async function run(
     void store.loadUsage({ force: true });
 }
 
+function choose(action: PlanAction, plan: string): void {
+  const held = trial.value;
+  if (action !== "choose" || !held || held.state === "review") {
+    void start(action, plan);
+    return;
+  }
+  trialNotice.value = {
+    plan,
+    text: t(
+      `preferences.aldineAccount.trial.${held.state === "active" ? "endsNow" : "isLost"}`,
+    ),
+  };
+  isTrialNoticeOpen.value = true;
+}
+
+function continueToPayment(): void {
+  isTrialNoticeOpen.value = false;
+  if (trialNotice.value) void start("choose", trialNotice.value.plan);
+}
+
 function start(action: PlanAction, plan: string): Promise<void> {
   return run({ plan }, async () => {
     if (action === "choose") return store.checkout(plan);
@@ -376,7 +427,9 @@ const planNote = computed(() => {
             </span>
             <Skeleton v-else-if="plan.price || isPending" class="h-4 w-20" />
           </ItemTitle>
-          <ItemDescription v-if="plan.usage">{{ plan.usage }}</ItemDescription>
+          <ItemDescription v-if="plan.usage" class="line-clamp-none">
+            {{ plan.usage }}
+          </ItemDescription>
           <ItemDescription
             v-if="plan.price?.ends"
             class="line-clamp-none"
@@ -387,7 +440,11 @@ const planNote = computed(() => {
         </ItemContent>
         <ItemActions>
           <Badge v-if="plan.isCurrent" variant="secondary">
-            {{ t("preferences.aldineAccount.currentPlan") }}
+            {{
+              isTrying
+                ? t("preferences.aldineAccount.trial.badge")
+                : t("preferences.aldineAccount.currentPlan")
+            }}
           </Badge>
           <Badge v-else-if="plan.startsOn" variant="outline">
             {{
@@ -400,7 +457,7 @@ const planNote = computed(() => {
             size="sm"
             :variant="plan.isLargest ? 'default' : 'outline'"
             :disabled="pending !== null || store.isPlanUpdating"
-            @click="start(plan.action, plan.id)"
+            @click="choose(plan.action, plan.id)"
           >
             <Spinner v-if="isStarting(plan.id)" data-icon="inline-start" />
             {{ actionLabel(plan.action, plan.id) }}
@@ -428,6 +485,28 @@ const planNote = computed(() => {
       {{ planNote }}
     </FieldDescription>
   </FieldSet>
+
+  <AlertDialog v-model:open="isTrialNoticeOpen">
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>
+          {{ trialNotice ? actionLabel("choose", trialNotice.plan) : "" }}
+        </AlertDialogTitle>
+        <AlertDialogDescription data-testid="octavo-trial-notice">
+          {{ trialNotice?.text }}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>{{ t("common.cancel") }}</AlertDialogCancel>
+        <AlertDialogAction
+          data-testid="octavo-trial-notice-continue"
+          @click="continueToPayment"
+        >
+          {{ t("preferences.aldineAccount.trial.continue") }}
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
 
   <AlertDialog :open="isConfirmOpen" @update:open="setConfirmOpen">
     <AlertDialogContent>

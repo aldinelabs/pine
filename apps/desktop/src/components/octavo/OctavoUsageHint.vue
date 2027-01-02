@@ -126,15 +126,20 @@ watch(
 const actions = computed<{ offer: OctavoOffer; label: string }[]>(() => {
   if (!content.value.canBuy) return [];
   const plan = store.usage?.plan ?? "";
-  const next = largerOctavoPlans(octavo.value, plan)[0];
+  // During a trial, its own plan is what there is to subscribe to.
+  const isTrying = store.usage?.trial?.state === "active";
+  const next = isTrying
+    ? octavo.value.plans.find(({ id }) => id === plan)
+    : largerOctavoPlans(octavo.value, plan)[0];
   return [
     ...(next
       ? [
           {
             offer: next.id,
-            label: isFreeOctavoPlan(octavo.value, plan)
-              ? t("project.octavoUsage.subscribe")
-              : t("preferences.aldineAccount.upgrade", { plan: next.name }),
+            label:
+              isTrying || isFreeOctavoPlan(octavo.value, plan)
+                ? t("project.octavoUsage.subscribe")
+                : t("preferences.aldineAccount.upgrade", { plan: next.name }),
           },
         ]
       : []),

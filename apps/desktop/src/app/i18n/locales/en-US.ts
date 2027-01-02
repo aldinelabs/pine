@@ -521,6 +521,65 @@ export default {
       pageDoneDescription: "You can close this page and return to Pine.",
       pageFailed: "Not signed in",
       pageFailedDescription: "Return to Pine and sign in again.",
+      trial: {
+        badge: "Trial",
+        active:
+          "Trial until {date}. Your plan is Free after that, and nothing is charged.",
+        available:
+          "You have {days} days of {plan} to try. They begin with your first message to Octavo, until {date} at the latest.",
+        review:
+          "Your trial has to be confirmed first. There is nothing you need to do.",
+        allowanceEnds: "Ends with the trial on {date}",
+        endsNow:
+          "Your trial ends as soon as you subscribe, and the days left are not added. The subscription is paid at once.",
+        isLost:
+          "Your trial has not begun yet. Once you subscribe, it can no longer be used. The subscription is paid at once.",
+        continue: "Continue to payment",
+      },
+      referrals: {
+        title: "Invite friends",
+        link: "Invitation link",
+        create: "Create invitation link",
+        copy: "Copy link",
+        copied: "Invitation link copied",
+        linkOff: "This link does not work right now, so do not share it yet.",
+        stopped:
+          "New invitations have stopped. What your friends began and what you earned goes on.",
+        given: "Credits received",
+        pending: "Credits to come",
+        places: "Rewards left for friends' use",
+        placesReset: "All of them return on {date}.",
+        noPlaces: "Your link still works, and friends still get their trial.",
+        friend: "Friend {number}",
+        showAll: "Show all ({count})",
+        privacy:
+          "Friends are shown only as numbers. You do not see their names, email addresses or accounts.",
+        state: {
+          joined: "Signed up, trial not begun",
+          expired: "The trial was not begun in time",
+          trial: "Trying Octavo",
+          missed: "Did not use Octavo on enough days",
+          used: "Has used Octavo",
+          paid: "Has subscribed",
+          done: "Completed",
+          refunded: "The payment was refunded",
+          review: "Being checked",
+        },
+        step: { used: "Use", paid: "Subscription" },
+        reward: {
+          granted: "{credits} received, valid until {date}",
+          grantedNoDate: "{credits} received",
+          pending: "{credits} expected on {date}",
+          pendingNoDate: "{credits} to come",
+          review: "{credits} being checked",
+          none: {
+            no_place: "No credits, as the limit was reached",
+            paused: "No credits, as they were paused",
+            declined: "No credits for this",
+            refunded: "No credits, as the payment was refunded",
+          },
+        },
+      },
       problem: {
         timeout: "The sign-in was not finished in time. Try again.",
         denied: "The sign-in was declined in the browser.",
@@ -544,6 +603,8 @@ export default {
           "The plan cannot be changed right now. Try again later, or see Manage subscription.",
         "plan-change-unknown":
           "No answer came, so Pine cannot tell whether the change went through. Check your plan here before you try again.",
+        "referrals-closed":
+          "Friends cannot be invited from this account right now.",
         failed: "Something went wrong. Try again.",
       },
       requestProblem: {
@@ -1996,6 +2057,14 @@ export default {
       switchBack: "Switch back",
       confirmTitle: "Switch to {model}?",
       confirmAction: "Switch",
+    },
+    octavoTrial: {
+      available:
+        "You have {days} days of Octavo {plan} to try. They begin with your first message. After that your plan is Free, and nothing is charged.",
+      started:
+        "Your {plan} trial has begun and ends on {date}. After that your plan is Free, and nothing is charged.",
+      ending:
+        "Your {plan} trial ends on {date}. You have used {used} of its allowance. On Free, the weekly allowance is smaller, less can run at once, and only Free's models are included. Nothing is charged.",
     },
     octavoUsage: {
       fast: "You're using your Octavo allowance faster than it renews: {used} is used already.",

@@ -105,6 +105,18 @@ click.
   of Octavo's it names that model's own limit instead of the allowance,
   also while Usage Credits remain, and has only "Got it", as nothing can be
   bought for it.
+- Octavo trial tip: only for somebody who signed up through a friend's
+  invitation link and has a trial of a paid plan. A bar in the style of a
+  one-time tip stands above the composer. Before the trial, in conversations on
+  a model of the user's Octavo account, it says that the trial begins with the
+  first message and how many days it has. Once begun, it says when it ends, and
+  within the last 24 hours once more, with the share used of its allowance,
+  what changes on Free, and "View plans", which opens Settings › Octavo with the
+  plans. "Got it" closes each of these for good, in every window. Nothing is
+  shown after the end. Guide buttons off does not hide it. When a trial cannot
+  begin, the message is sent all the same, on the plan there is. Runs of
+  automations never begin a trial. During a trial the usage tip above offers
+  "Subscribe" and "Buy credits".
 - Octavo service notice: while Octavo has something to say about itself, such
   as maintenance, Pine shows it after Octavo's next reply to a signed-in
   user, in one of two forms. A bar in the style of a one-time tip stands above
@@ -2114,6 +2126,18 @@ the user opens themselves do not pulse.
       What went wrong, such as a declined payment, shows in red below the
       list. When Free takes no new accounts, the page says so and offers the
       paid plans and Usage Credits, and Usage is hidden until some are bought.
+      Somebody who signed up through a friend's invitation link can have a
+      trial of a paid plan. The line under the plan's name then says that it
+      begins with the first message to Octavo and until when that is possible,
+      or that it has to be confirmed first, for which the user need not do
+      anything, or until when it runs. While it runs, the plan has the badge
+      "Trial" instead of "Current plan", its allowance "Ends with the trial",
+      and every paid plan can be chosen. Nothing is charged at the end: the plan
+      is Free again. Before the payment page opens, a dialog says that
+      subscribing ends the trial at once without adding the days left, or that
+      a trial not begun can no longer be used, and that the subscription is paid
+      at once; "Continue to payment" goes on. Nothing is said to people without
+      a trial, and Pine does not know why somebody has none.
     - Usage, below the present plan's name: "Weekly allowance", which conversations and web searches use
       together, with the share used, a bar with six dots that cut it into roughly the week's days, and when it resets, then when it was
       last updated and Refresh. Plans are paid by the month, and each month is
@@ -2152,6 +2176,19 @@ the user opens themselves do not pulse.
       day. The new
       number shows a little after the payment. When the packs cannot be read,
       "Retry" stands beside the reason.
+    - Invite friends: only while Octavo offers it to the account, or when the
+      account already invited somebody; otherwise nothing in Pine mentions it.
+      The rules, with all numbers, come from Octavo. "Create invitation link"
+      makes the account's link, which stays the same from then on and has "Copy
+      link". Below are "Credits received", "Credits to come" and "Rewards left
+      for friends' use" with the date when they return, if they do. Each friend
+      is listed as "Friend" and a number, newest first, with the day they signed
+      up, how far they got, and the credits for their use and their
+      subscription: received and until when they are valid, expected and when,
+      being checked, or why there are none. "Show all" lists more than the
+      newest five. Names, email addresses and accounts of friends are never
+      shown. When new invitations have stopped, the page says so and keeps
+      showing the rest. Nobody needs an invitation or a friend to sign up.
     - Test models: only for the few accounts to which Octavo opened models
       that are being tried out. Each has a row with its name, the share used
       of a limit of its own and the reset, or "One-time limit, never resets"

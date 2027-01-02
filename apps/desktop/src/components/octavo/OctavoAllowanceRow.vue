@@ -16,6 +16,8 @@ const props = defineProps<{
   name?: string;
   /** A single amount that never comes back. */
   isOneTime?: boolean;
+  /** A trial's: it ends with it, and the next one is another plan's. */
+  ends?: boolean;
   /** Usage goes on with credits once the allowance is used up. */
   hasCredits?: boolean;
 }>();
@@ -23,7 +25,8 @@ const props = defineProps<{
 const { t } = useI18n();
 const { formatPercent, allowanceName, allowancePeriod, allowanceParts } =
   useOctavoAllowanceFormat();
-const { formatResetShort, formatResetFull } = useOctavoResetFormat();
+const { formatResetTime, formatResetShort, formatResetFull } =
+  useOctavoResetFormat();
 
 const label = computed(() => props.name ?? allowanceName(props.id));
 const resetAt = computed(() => props.allowance.resetsAt ?? undefined);
@@ -63,11 +66,18 @@ const isUsedUp = computed(() => props.allowance.usedPercent >= 100);
       </template>
     </OctavoUsageBar>
     <FieldDescription class="mt-0.5 tabular-nums">
-      <span class="block" :title="formatResetFull({ resetAt })">
+      <span
+        class="block"
+        :title="ends ? undefined : formatResetFull({ resetAt })"
+      >
         {{
           isOneTime
             ? t("preferences.aldineAccount.oneTimeLimit")
-            : (formatResetShort(resetAt) ?? "&nbsp;")
+            : ends && resetAt
+              ? t("preferences.aldineAccount.trial.allowanceEnds", {
+                  date: formatResetTime(resetAt),
+                })
+              : (formatResetShort(resetAt) ?? "&nbsp;")
         }}
       </span>
       <span v-if="isUsedUp" class="block">

@@ -44,6 +44,8 @@ export const FIRST_USE_HINTS_PREFERENCE_KEY = "pine.first-use-hints.v1";
 export const ONBOARDING_PREFERENCE_KEY = "pine.onboarding";
 /** The Octavo usage hint dismissed last: its level, plan and reset. */
 export const OCTAVO_USAGE_HINT_PREFERENCE_KEY = "pine.octavo-usage-hint";
+/** The hint about the trial closed last: its stage and time. */
+export const OCTAVO_TRIAL_HINT_PREFERENCE_KEY = "pine.octavo-trial-hint";
 /** The id of the notice from Octavo that was closed last. */
 export const OCTAVO_NOTICE_PREFERENCE_KEY = "pine.octavo-notice";
 /** Octavo's models and defaults as the person last saw them. */
@@ -95,6 +97,7 @@ export const LIVE_PREFERENCE_KEYS: ReadonlySet<string> = new Set([
   FIRST_USE_HINTS_PREFERENCE_KEY,
   ONBOARDING_PREFERENCE_KEY,
   OCTAVO_KEY_NOTICE_PREFERENCE_KEY,
+  OCTAVO_TRIAL_HINT_PREFERENCE_KEY,
   OCTAVO_LINEUP_PREFERENCE_KEY,
   YOLO_CONFIRMATION_OFF_PREFERENCE_KEY,
   YOLO_CONFIRMATION_SHOWN_PREFERENCE_KEY,

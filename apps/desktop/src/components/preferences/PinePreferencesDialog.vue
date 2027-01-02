@@ -5,6 +5,7 @@ import { useModelNotices } from "@/composables/useModelNotices";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { PHONE_FULLSCREEN_DIALOG } from "@/lib/dialogLayout";
 import { useDialogPages } from "@/composables/useDialogPages";
+import { useOctavoReferrals } from "@/composables/useOctavoReferrals";
 import { useOutlineSpy } from "@/composables/useOutlineSpy";
 import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import { prefersReducedMotion } from "@/lib/animateScroll";
@@ -1296,6 +1297,7 @@ const unavailableSettings = computed(() => {
       .map(([title]) => title),
   );
 });
+const { shown: octavoReferrals } = useOctavoReferrals();
 /** What Octavo's section shows for the account and an old key. */
 const octavoOutline = computed(() => [
   ...(accountStore.isAvailable ? ["preferences.aldineAccount.name"] : []),
@@ -1304,6 +1306,9 @@ const octavoOutline = computed(() => [
         "preferences.aldineAccount.plan",
         ...(accountStore.hasCredits
           ? ["preferences.aldineAccount.credits"]
+          : []),
+        ...(octavoReferrals.value
+          ? ["preferences.aldineAccount.referrals.title"]
           : []),
         "preferences.octavo.modelsGroup",
       ]

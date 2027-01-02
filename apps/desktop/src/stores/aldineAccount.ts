@@ -6,10 +6,12 @@ import type {
   AldineAccountPage,
   AldineAccountPlanPreview,
   AldineAccountProblem,
+  AldineAccountReferralsResult,
   AldineAccountResult,
   AldineAccountStatus,
   OctavoPlanDiscount,
   OctavoPlanUsage,
+  OctavoReferrals,
   SignInAldineAccountRequest,
 } from "@/shared/aldineAccount";
 import { useAccountSyncStore } from "@/stores/accountSync";
@@ -34,6 +36,8 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const usageUpdatedAt = ref<number | null>(null);
   const usageProblem = ref<AldineAccountProblem | null>(null);
   const isLoadingUsage = ref(false);
+  /** Null until Octavo told of them; kept for when the settings open again. */
+  const referrals = ref<OctavoReferrals | null>(null);
   const isPlanClosed = computed(() => usage.value?.closed === true);
   /** An Octavo that tells no credits sells none; taken as sold until told. */
   const hasCredits = computed(() =>
@@ -43,6 +47,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   const isPlanUpdating = ref(false);
   let stopListening: (() => void) | undefined;
   let usageRequest = 0;
+  let referralsRequest = 0;
   /**
    * The plan and credits before something that may change them. A change made
    * here says which plan it `wanted`, as resuming and upgrading can show one
@@ -81,8 +86,14 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   function apply(next: AldineAccountStatus): void {
     const wasSignedIn = isSignedIn.value;
     const isFirst = status.value === null;
+    const { trialStartedAt } = status.value ?? {};
     status.value = next;
-    if (wasSignedIn === isSignedIn.value) return;
+    if (wasSignedIn === isSignedIn.value) {
+      // A message just began the trial, in this window or another.
+      if (next.trialStartedAt && next.trialStartedAt !== trialStartedAt)
+        void loadUsage({ force: true });
+      return;
+    }
     resetUsage();
     // Octavo's models came or went with the account.
     if (!isFirst) void modelsStore.load().catch(() => undefined);
@@ -90,6 +101,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
 
   function resetUsage(): void {
     usageRequest += 1;
+    referralsRequest += 1;
     watched = undefined;
     isPlanUpdating.value = false;
     clearTimeout(recheck);
@@ -97,6 +109,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     usageUpdatedAt.value = null;
     usageProblem.value = null;
     isLoadingUsage.value = false;
+    referrals.value = null;
   }
 
   /** Reads the usage unless it is recent; a failure keeps the last figures. */
@@ -114,9 +127,12 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
       const result = await api.usage();
       if (request !== usageRequest) return;
       if (result.status === "ready") {
+        const before = usage.value;
         usage.value = result.usage;
         usageUpdatedAt.value = Date.now();
         usageProblem.value = null;
+        // A trial comes and goes without anything being bought.
+        if (before?.trial && before.plan !== result.usage.plan) planChanged();
       } else
         usageProblem.value =
           result.status === "failed" ? result.problem : "signed-out";
@@ -147,6 +163,14 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
   });
   onScopeDispose(() => clearTimeout(recheck));
 
+  /** Another plan can come with other models, sync and Pine Cloud. */
+  function planChanged(): void {
+    void modelsStore.load().catch(() => undefined);
+    void useAccountSyncStore()
+      .refresh()
+      .catch(() => undefined);
+  }
+
   async function followPlan(attempt = 0): Promise<void> {
     await loadUsage({ force: true });
     if (!watched) return;
@@ -159,11 +183,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     ) {
       watched = undefined;
       isPlanUpdating.value = false;
-      // Another plan can come with other models, sync and Pine Cloud.
-      void modelsStore.load().catch(() => undefined);
-      void useAccountSyncStore()
-        .refresh()
-        .catch(() => undefined);
+      planChanged();
     } else if (Date.now() > watched.until) {
       watched = undefined;
       isPlanUpdating.value = false;
@@ -279,6 +299,32 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     return problemIn(result);
   }
 
+  /** Reads whom the account invited; a failure keeps what was read before. */
+  async function loadReferrals(): Promise<void> {
+    await readReferrals(() => window.pine.aldineAccount?.referrals());
+  }
+
+  /** Makes the link to invite friends. */
+  function createReferralLink(): Promise<AldineAccountProblem | undefined> {
+    return readReferrals(() => window.pine.aldineAccount?.createReferralLink());
+  }
+
+  async function readReferrals(
+    read: () => Promise<AldineAccountReferralsResult> | undefined,
+  ): Promise<AldineAccountProblem | undefined> {
+    const request = ++referralsRequest;
+    try {
+      const result = await read();
+      if (request !== referralsRequest || !isSignedIn.value) return undefined;
+      if (!result?.ok) return result?.problem ?? "failed";
+      referrals.value = result.referrals;
+      return undefined;
+    } catch {
+      // An older Pine behind a newer page knows of no friends.
+      return "failed";
+    }
+  }
+
   function watchPlan(plan: string, credits = usage.value?.credits ?? 0): void {
     watched = { plan, credits, until: Date.now() + WATCH_PLAN_FOR_MS };
   }
@@ -295,6 +341,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     usageUpdatedAt,
     usageProblem,
     isLoadingUsage,
+    referrals,
     isAvailable,
     isSignedIn,
     isPlanClosed,
@@ -312,5 +359,7 @@ export const useAldineAccountStore = defineStore("aldineAccount", () => {
     planDiscounts,
     creditPacks,
     buyCredits,
+    loadReferrals,
+    createReferralLink,
   };
 });

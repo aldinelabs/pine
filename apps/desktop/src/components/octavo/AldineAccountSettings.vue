@@ -13,6 +13,7 @@ import { handleError } from "@/app/errors/errorHandler";
 import OctavoAllowanceRow from "@/components/octavo/OctavoAllowanceRow.vue";
 import OctavoCreditsSettings from "@/components/octavo/OctavoCreditsSettings.vue";
 import OctavoPlanSettings from "@/components/octavo/OctavoPlanSettings.vue";
+import OctavoReferralSettings from "@/components/octavo/OctavoReferralSettings.vue";
 import ModelTierBadge from "@/components/models/ModelTierBadge.vue";
 import { signInPages } from "@/components/octavo/signInPages";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { useOctavoContent } from "@/composables/useOctavoContent";
+import { useOctavoReferrals } from "@/composables/useOctavoReferrals";
 import { isDesktopClient } from "@/lib/clientRuntime";
 import { type AldineAccountProblem } from "@/shared/aldineAccount";
 import { OCTAVO_ACCOUNT_PROVIDER_ID } from "@/shared/octavo";
@@ -43,6 +45,7 @@ const store = useAldineAccountStore();
 const modelsStore = useModelsStore();
 const setupStore = useOctavoSetupStore();
 const { content, refresh: refreshContent } = useOctavoContent();
+const { isOffered: offersReferrals, shown: referrals } = useOctavoReferrals();
 /** Signing in and paying happen in the browser of Pine's own computer. */
 const isDesktop = isDesktopClient();
 const problem = ref<AldineAccountProblem | null>(null);
@@ -112,6 +115,15 @@ watch(
     if (!signedIn) return;
     void store.loadUsage({ force: true });
     void refreshContent();
+  },
+  { immediate: true },
+);
+
+// No placeholder while it is read: for most accounts there is nothing to show.
+watch(
+  offersReferrals,
+  (isOffered) => {
+    if (isOffered) void store.loadReferrals();
   },
   { immediate: true },
 );
@@ -261,6 +273,7 @@ async function signOut(): Promise<void> {
               :key="window.id"
               :allowance="window"
               :has-credits="Boolean(usage.credits)"
+              :ends="usage.trial?.state === 'active'"
             />
           </template>
           <template v-else-if="!store.usageProblem">
@@ -322,6 +335,12 @@ async function signOut(): Promise<void> {
         <FieldSeparator />
 
         <OctavoCreditsSettings />
+      </template>
+
+      <template v-if="referrals">
+        <FieldSeparator />
+
+        <OctavoReferralSettings v-bind="referrals" />
       </template>
 
       <FieldSeparator />

@@ -541,6 +541,67 @@ export default {
         "Du kannst diese Seite schließen und zu Pine zurückkehren.",
       pageFailed: "Nicht angemeldet",
       pageFailedDescription: "Kehre zu Pine zurück und melde dich erneut an.",
+      trial: {
+        badge: "Testphase",
+        active:
+          "Testphase bis {date}. Danach gilt der Tarif Free, und es wird nichts abgebucht.",
+        available:
+          "Du kannst {plan} {days} Tage lang testen. Die Testphase beginnt mit deiner ersten Nachricht an Octavo, spätestens am {date}.",
+        review:
+          "Deine Testphase muss erst bestätigt werden. Du musst nichts tun.",
+        allowanceEnds: "Endet mit der Testphase am {date}",
+        endsNow:
+          "Deine Testphase endet, sobald du ein Abo abschließt. Die übrigen Tage werden nicht angerechnet. Das Abo wird sofort bezahlt.",
+        isLost:
+          "Deine Testphase hat noch nicht begonnen. Nach dem Abschluss eines Abos kannst du sie nicht mehr nutzen. Das Abo wird sofort bezahlt.",
+        continue: "Weiter zur Zahlung",
+      },
+      referrals: {
+        title: "Freunde einladen",
+        link: "Einladungslink",
+        create: "Einladungslink erstellen",
+        copy: "Link kopieren",
+        copied: "Einladungslink kopiert",
+        linkOff:
+          "Dieser Link funktioniert gerade nicht. Teile ihn vorerst nicht.",
+        stopped:
+          "Neue Einladungen sind beendet. Begonnene Testphasen deiner Freunde und deine verdienten Credits bleiben bestehen.",
+        given: "Erhaltene Credits",
+        pending: "Ausstehende Credits",
+        places: "Verbleibende Belohnungen für die Nutzung",
+        placesReset: "Am {date} sind alle wieder verfügbar.",
+        noPlaces:
+          "Dein Link funktioniert weiterhin, und Freunde bekommen weiterhin ihre Testphase.",
+        friend: "Freund {number}",
+        showAll: "Alle anzeigen ({count})",
+        privacy:
+          "Freunde erscheinen nur als Nummer. Namen, Adressen und Konten siehst du nicht.",
+        state: {
+          joined: "Registriert, Testphase nicht begonnen",
+          expired: "Testphase nicht rechtzeitig begonnen",
+          trial: "Testet Octavo",
+          missed: "Octavo nicht an genügend Tagen genutzt",
+          used: "Hat Octavo genutzt",
+          paid: "Hat ein Abo abgeschlossen",
+          done: "Abgeschlossen",
+          refunded: "Die Zahlung wurde erstattet",
+          review: "Wird geprüft",
+        },
+        step: { used: "Nutzung", paid: "Abo" },
+        reward: {
+          granted: "{credits} erhalten, gültig bis {date}",
+          grantedNoDate: "{credits} erhalten",
+          pending: "{credits} voraussichtlich am {date}",
+          pendingNoDate: "{credits} ausstehend",
+          review: "{credits} in Prüfung",
+          none: {
+            no_place: "Keine Credits, da das Limit erreicht war",
+            paused: "Keine Credits, da sie pausiert waren",
+            declined: "Keine Credits dafür",
+            refunded: "Keine Credits, da die Zahlung erstattet wurde",
+          },
+        },
+      },
       problem: {
         timeout:
           "Die Anmeldung wurde nicht rechtzeitig abgeschlossen. Versuche es erneut.",
@@ -565,6 +626,8 @@ export default {
           "Der Tarif kann gerade nicht geändert werden. Versuche es später erneut oder sieh unter „Abo verwalten“ nach.",
         "plan-change-unknown":
           "Es kam keine Antwort, daher weiß Pine nicht, ob die Änderung geklappt hat. Prüfe hier deinen Tarif, bevor du es erneut versuchst.",
+        "referrals-closed":
+          "Von diesem Konto aus lassen sich gerade keine Freunde einladen.",
         failed: "Etwas ist schiefgelaufen. Versuche es erneut.",
       },
       requestProblem: {
@@ -2051,6 +2114,14 @@ export default {
       switchBack: "Zurückwechseln",
       confirmTitle: "Zu {model} wechseln?",
       confirmAction: "Wechseln",
+    },
+    octavoTrial: {
+      available:
+        "Sie können Octavo {plan} {days} Tage lang testen. Die Testphase beginnt mit Ihrer ersten Nachricht. Danach gilt der Tarif Free, und es wird nichts abgebucht.",
+      started:
+        "Ihre Testphase für {plan} hat begonnen und endet am {date}. Danach gilt der Tarif Free, und es wird nichts abgebucht.",
+      ending:
+        "Ihre Testphase für {plan} endet am {date}. Sie haben {used} des Kontingents verbraucht. Mit Free ist das Wochenkontingent kleiner, es läuft weniger gleichzeitig, und nur die Modelle von Free sind enthalten. Es wird nichts abgebucht.",
     },
     octavoUsage: {
       fast: "Ihr Octavo-Kontingent wird schneller verbraucht, als es sich erneuert: Bereits {used} sind aufgebraucht.",

@@ -12,6 +12,8 @@ Every release section here has a matching section in the Chinese changelog.
 ### Added
 
 - **Search within a conversation**: press `⌘/Ctrl + F`, or choose "Search conversation" in the "⋯" menu at the top right or in a conversation's right-click menu, to search everything you and Pine wrote in it, including older messages that are not loaded yet. Press Enter to jump to a match and highlight it, and Enter again for the next one.
+- **Invite friends to Octavo**: once Octavo opens this to your account, Settings › Octavo has "Invite friends" with your invitation link, how far each friend got, and the credits you received and can still expect. Friends are shown only as numbers.
+- **Trial for invited friends**: somebody who signed up through a friend's link can try a paid plan. The trial begins with their first message to Octavo. Pine says when it ends and reminds them once on the last day. After that the plan is Free again, and nothing is charged.
 
 ### Fixed
 

@@ -531,6 +531,65 @@ export default {
       pageDoneDescription: "このページを閉じて Pine に戻ってください。",
       pageFailed: "サインインできませんでした",
       pageFailedDescription: "Pine に戻って、もう一度サインインしてください。",
+      trial: {
+        badge: "お試し中",
+        active:
+          "{date} までお試し中です。その後は Free プランになり、料金はかかりません。",
+        available:
+          "{plan} を {days} 日間お試しいただけます。Octavo に最初のメッセージを送ると始まります。開始期限は {date} です。",
+        review:
+          "お試しには、まずこちらでの確認が必要です。お客様の操作は必要ありません。",
+        allowanceEnds: "{date} にお試しとともに終了",
+        endsNow:
+          "登録するとお試しはすぐに終了し、残りの日数は加算されません。料金はすぐに支払われます。",
+        isLost:
+          "お試しはまだ始まっていません。登録すると、お試しは利用できなくなります。料金はすぐに支払われます。",
+        continue: "支払いに進む",
+      },
+      referrals: {
+        title: "友だちを招待",
+        link: "招待リンク",
+        create: "招待リンクを作成",
+        copy: "リンクをコピー",
+        copied: "招待リンクをコピーしました",
+        linkOff: "このリンクは現在使えないため、共有しないでください。",
+        stopped:
+          "新しい招待は終了しました。友だちが始めたお試しと、獲得済みの特典は引き続き有効です。",
+        given: "受け取ったクレジット",
+        pending: "受け取り予定のクレジット",
+        places: "利用特典の残り回数",
+        placesReset: "{date} にすべて元に戻ります。",
+        noPlaces: "リンクは引き続き使え、友だちもお試しを利用できます。",
+        friend: "友だち {number}",
+        showAll: "すべて表示（{count}）",
+        privacy:
+          "友だちは番号だけで表示されます。名前、メールアドレス、アカウントは表示されません。",
+        state: {
+          joined: "登録済み、お試しは未開始",
+          expired: "期限内にお試しを開始しませんでした",
+          trial: "Octavo をお試し中",
+          missed: "利用日数が条件に届きませんでした",
+          used: "Octavo を利用しました",
+          paid: "プランに登録しました",
+          done: "完了",
+          refunded: "支払いが返金されました",
+          review: "確認中",
+        },
+        step: { used: "利用", paid: "登録" },
+        reward: {
+          granted: "{credits}を受け取り済み、{date} まで有効",
+          grantedNoDate: "{credits}を受け取り済み",
+          pending: "{date} に{credits}を受け取り予定",
+          pendingNoDate: "{credits}を受け取り予定",
+          review: "{credits}を確認中",
+          none: {
+            no_place: "上限に達したため、クレジットはありません",
+            paused: "特典の一時停止中のため、クレジットはありません",
+            declined: "クレジットはありません",
+            refunded: "返金されたため、クレジットはありません",
+          },
+        },
+      },
       problem: {
         timeout:
           "時間内にサインインが完了しませんでした。もう一度お試しください。",
@@ -556,6 +615,8 @@ export default {
           "現在はプランを変更できません。後でもう一度試すか、「サブスクリプションを管理」を確認してください。",
         "plan-change-unknown":
           "応答がなかったため、変更が完了したかどうか Pine には分かりません。もう一度試す前に、ここで現在のプランを確認してください。",
+        "referrals-closed":
+          "現在、このアカウントから友だちを招待することはできません。",
         failed: "問題が発生しました。もう一度お試しください。",
       },
       requestProblem: {
@@ -2012,6 +2073,14 @@ export default {
       switchBack: "元のモデルに戻す",
       confirmTitle: "{model} に切り替えますか？",
       confirmAction: "切り替える",
+    },
+    octavoTrial: {
+      available:
+        "Octavo {plan} を {days} 日間お試しいただけます。最初のメッセージを送ると始まります。その後は Free プランになり、料金はかかりません。",
+      started:
+        "{plan} のお試しが始まりました。{date} に終了します。その後は Free プランになり、料金はかかりません。",
+      ending:
+        "{plan} のお試しは {date} に終了します。お試しの利用枠は {used} を使用済みです。Free では、週間の利用枠と同時に実行できる数が減り、使えるのは Free に含まれるモデルだけになります。料金はかかりません。",
     },
     octavoUsage: {
       fast: "Octavo の利用枠が通常より速いペースで減っています。すでに {used} を使用しました。",

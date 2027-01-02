@@ -537,6 +537,67 @@ export default {
       pageDoneDescription: "Puedes cerrar esta página y volver a Pine.",
       pageFailed: "No se ha iniciado sesión",
       pageFailedDescription: "Vuelve a Pine e inicia sesión de nuevo.",
+      trial: {
+        badge: "Prueba",
+        active:
+          "Prueba hasta el {date}. Después tu plan será Free y no se cobrará nada.",
+        available:
+          "Puedes probar {plan} durante {days} días. Empiezan con tu primer mensaje a Octavo, como muy tarde el {date}.",
+        review:
+          "Primero tenemos que confirmar tu prueba. No tienes que hacer nada.",
+        allowanceEnds: "Termina con la prueba el {date}",
+        endsNow:
+          "La prueba termina en cuanto te suscribes y los días restantes no se suman. La suscripción se paga en el momento.",
+        isLost:
+          "Tu prueba aún no ha empezado. Si te suscribes, ya no podrás usarla. La suscripción se paga en el momento.",
+        continue: "Continuar al pago",
+      },
+      referrals: {
+        title: "Invitar a amigos",
+        link: "Enlace de invitación",
+        create: "Crear enlace de invitación",
+        copy: "Copiar enlace",
+        copied: "Enlace de invitación copiado",
+        linkOff:
+          "Este enlace no funciona ahora mismo, así que no lo compartas por el momento.",
+        stopped:
+          "Ya no se admiten nuevas invitaciones. Las pruebas que empezaron tus amigos y lo que has ganado siguen en pie.",
+        given: "Créditos recibidos",
+        pending: "Créditos pendientes",
+        places: "Recompensas por uso restantes",
+        placesReset: "Todas vuelven a estar disponibles el {date}.",
+        noPlaces:
+          "Tu enlace sigue funcionando y tus amigos siguen recibiendo su prueba.",
+        friend: "Amigo {number}",
+        showAll: "Mostrar todos ({count})",
+        privacy:
+          "Los amigos aparecen solo como números. No verás sus nombres, direcciones ni cuentas.",
+        state: {
+          joined: "Registrado, prueba sin empezar",
+          expired: "No empezó la prueba a tiempo",
+          trial: "Probando Octavo",
+          missed: "No usó Octavo los días suficientes",
+          used: "Ha usado Octavo",
+          paid: "Se ha suscrito",
+          done: "Completado",
+          refunded: "El pago se reembolsó",
+          review: "En revisión",
+        },
+        step: { used: "Uso", paid: "Suscripción" },
+        reward: {
+          granted: "{credits} recibidos, válidos hasta el {date}",
+          grantedNoDate: "{credits} recibidos",
+          pending: "{credits} previstos para el {date}",
+          pendingNoDate: "{credits} pendientes",
+          review: "{credits} en revisión",
+          none: {
+            no_place: "Sin créditos: se alcanzó el límite",
+            paused: "Sin créditos: estaban en pausa",
+            declined: "Sin créditos por esto",
+            refunded: "Sin créditos: el pago se reembolsó",
+          },
+        },
+      },
       problem: {
         timeout: "El inicio de sesión no terminó a tiempo. Inténtalo de nuevo.",
         denied: "El inicio de sesión se rechazó en el navegador.",
@@ -560,6 +621,8 @@ export default {
           "Ahora no se puede cambiar el plan. Inténtalo más tarde o consulta «Gestionar suscripción».",
         "plan-change-unknown":
           "No ha llegado respuesta, así que Pine no sabe si el cambio se ha hecho. Comprueba aquí tu plan antes de volver a intentarlo.",
+        "referrals-closed":
+          "Ahora mismo no se puede invitar a amigos desde esta cuenta.",
         failed: "Algo ha ido mal. Inténtalo de nuevo.",
       },
       requestProblem: {
@@ -2035,6 +2098,14 @@ export default {
       switchBack: "Volver al anterior",
       confirmTitle: "¿Cambiar a {model}?",
       confirmAction: "Cambiar",
+    },
+    octavoTrial: {
+      available:
+        "Puedes probar Octavo {plan} durante {days} días. Empiezan con tu primer mensaje. Después tu plan será Free y no se cobrará nada.",
+      started:
+        "Tu prueba de {plan} ha empezado y termina el {date}. Después tu plan será Free y no se cobrará nada.",
+      ending:
+        "Tu prueba de {plan} termina el {date}. Has usado el {used} de su cuota. Con Free, la cuota semanal es menor, se pueden ejecutar menos tareas a la vez y solo se incluyen los modelos de Free. No se cobrará nada.",
     },
     octavoUsage: {
       fast: "Tu cuota de Octavo se gasta más rápido de lo que se renueva: ya has usado el {used}.",

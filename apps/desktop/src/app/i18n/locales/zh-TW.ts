@@ -490,6 +490,59 @@ export default {
       pageDoneDescription: "可以關閉此頁面，回到 Pine。",
       pageFailed: "未能登入",
       pageFailedDescription: "請回到 Pine 重新登入。",
+      trial: {
+        badge: "試用中",
+        active: "試用至 {date}，之後方案變為 Free，不會扣款。",
+        available:
+          "你可以試用 {days} 天 {plan}，從第一次向 Octavo 傳送訊息時開始，最晚 {date}。",
+        review: "試用需要先由我們確認，你無需操作。",
+        allowanceEnds: "隨試用於 {date} 結束",
+        endsNow: "訂閱後試用會立即結束，剩餘天數不會累加。訂閱會立即付款。",
+        isLost: "你的試用還沒有開始。訂閱後將不能再使用試用。訂閱會立即付款。",
+        continue: "繼續付款",
+      },
+      referrals: {
+        title: "邀請好友",
+        link: "邀請連結",
+        create: "建立邀請連結",
+        copy: "複製連結",
+        copied: "已複製邀請連結",
+        linkOff: "這個連結目前無法使用，請先不要分享。",
+        stopped: "已停止新的邀請。好友已開始的試用和你已獲得的獎勵不受影響。",
+        given: "已得到的點數",
+        pending: "待發放的點數",
+        places: "好友使用獎勵剩餘次數",
+        placesReset: "將於 {date} 全部恢復。",
+        noPlaces: "連結仍然有效，好友仍可獲得試用。",
+        friend: "好友 {number}",
+        showAll: "顯示全部（{count}）",
+        privacy: "好友只以編號顯示，你不會看到對方的姓名、電子郵件或帳戶。",
+        state: {
+          joined: "已註冊，尚未開始試用",
+          expired: "未在期限內開始試用",
+          trial: "正在試用 Octavo",
+          missed: "使用天數未達到要求",
+          used: "已使用 Octavo",
+          paid: "已訂閱",
+          done: "已完成",
+          refunded: "付款已退款",
+          review: "正在核實",
+        },
+        step: { used: "使用", paid: "訂閱" },
+        reward: {
+          granted: "已得到 {credits}，{date} 前有效",
+          grantedNoDate: "已得到 {credits}",
+          pending: "預計 {date} 得到 {credits}",
+          pendingNoDate: "{credits}待發放",
+          review: "{credits}正在核實",
+          none: {
+            no_place: "已達上限，未發放點數",
+            paused: "獎勵暫停期間，未發放點數",
+            declined: "未發放點數",
+            refunded: "付款已退款，未發放點數",
+          },
+        },
+      },
       problem: {
         timeout: "登入未在規定時間內完成，請重試。",
         denied: "登入在瀏覽器中遭到拒絕。",
@@ -509,6 +562,7 @@ export default {
           "現在無法變更方案。請稍後重試，或前往「管理訂閱」查看。",
         "plan-change-unknown":
           "沒有收到回覆，Pine 無法確定變更是否成功。重試前，請先在這裡確認目前方案。",
+        "referrals-closed": "此帳戶目前無法邀請好友。",
         failed: "發生問題，請重試。",
       },
       requestProblem: {
@@ -1852,6 +1906,14 @@ export default {
       switchBack: "切回原模型",
       confirmTitle: "切換到 {model}？",
       confirmAction: "切換",
+    },
+    octavoTrial: {
+      available:
+        "你可以試用 {days} 天 Octavo {plan}，從傳送第一則訊息時開始。到期後方案變為 Free，不會扣款。",
+      started:
+        "{plan} 試用已開始，將於 {date} 結束。之後方案變為 Free，不會扣款。",
+      ending:
+        "{plan} 試用將於 {date} 結束，已使用試用用量的 {used}。回到 Free 後，每週用量和可同時進行的工作會減少，只能使用 Free 包含的模型。不會扣款。",
     },
     octavoUsage: {
       fast: "Octavo 用得偏快，已用 {used}。",

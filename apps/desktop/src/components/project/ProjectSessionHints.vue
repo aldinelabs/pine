@@ -4,6 +4,7 @@ import { computed, ref, useId, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import HintBar from "@/components/help/HintBar.vue";
 import OctavoNoticeHint from "@/components/octavo/OctavoNoticeHint.vue";
+import OctavoTrialHint from "@/components/octavo/OctavoTrialHint.vue";
 import OctavoUsageHint from "@/components/octavo/OctavoUsageHint.vue";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -90,6 +91,10 @@ const isCacheLossShown = computed(() => loss.value !== undefined);
       </template>
     </HintBar>
     <OctavoNoticeHint class="mb-2" :active="usesOctavo === true" />
+    <OctavoTrialHint
+      class="mb-2"
+      :can-begin="usesOctavo === true && octavoTestModelId === undefined"
+    />
     <OctavoUsageHint
       class="mb-2"
       :active="usesOctavo === true && followsOctavoUsage === true"

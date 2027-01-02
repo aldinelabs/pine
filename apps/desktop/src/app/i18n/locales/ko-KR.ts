@@ -519,6 +519,64 @@ export default {
       pageDoneDescription: "이 페이지를 닫고 Pine으로 돌아가세요.",
       pageFailed: "로그인하지 못했습니다",
       pageFailedDescription: "Pine으로 돌아가 다시 로그인하세요.",
+      trial: {
+        badge: "체험 중",
+        active:
+          "{date}까지 체험합니다. 이후 Free 요금제로 바뀌며 요금은 청구되지 않습니다.",
+        available:
+          "{plan}: {days}일 동안 체험할 수 있습니다. Octavo에 첫 메시지를 보내면 시작되며, 시작 기한은 {date}입니다.",
+        review: "체험은 먼저 확인이 필요합니다. 따로 하실 일은 없습니다.",
+        allowanceEnds: "{date}에 체험과 함께 종료",
+        endsNow:
+          "구독하면 체험이 바로 끝나고 남은 날짜는 더해지지 않습니다. 구독 요금은 바로 결제됩니다.",
+        isLost:
+          "체험이 아직 시작되지 않았습니다. 구독하면 체험을 더 이상 사용할 수 없습니다. 구독 요금은 바로 결제됩니다.",
+        continue: "결제 계속",
+      },
+      referrals: {
+        title: "친구 초대",
+        link: "초대 링크",
+        create: "초대 링크 만들기",
+        copy: "링크 복사",
+        copied: "초대 링크를 복사했습니다",
+        linkOff: "이 링크는 지금 작동하지 않으니 공유하지 마세요.",
+        stopped:
+          "새 초대는 중단되었습니다. 친구가 시작한 체험과 이미 받은 혜택은 그대로 유지됩니다.",
+        given: "받은 크레딧",
+        pending: "받을 예정인 크레딧",
+        places: "사용 보상 남은 횟수",
+        placesReset: "{date}에 모두 다시 채워집니다.",
+        noPlaces: "링크는 계속 작동하며 친구도 체험을 받을 수 있습니다.",
+        friend: "친구 {number}",
+        showAll: "모두 보기({count})",
+        privacy:
+          "친구는 번호로만 표시됩니다. 이름, 이메일 주소, 계정은 표시되지 않습니다.",
+        state: {
+          joined: "가입함, 체험 시작 전",
+          expired: "기한 안에 체험을 시작하지 않음",
+          trial: "Octavo 체험 중",
+          missed: "사용 일수가 조건에 미치지 못함",
+          used: "Octavo를 사용함",
+          paid: "구독함",
+          done: "완료",
+          refunded: "결제가 환불됨",
+          review: "확인 중",
+        },
+        step: { used: "사용", paid: "구독" },
+        reward: {
+          granted: "{credits} 받음, {date}까지 유효",
+          grantedNoDate: "{credits} 받음",
+          pending: "{date}에 {credits} 받을 예정",
+          pendingNoDate: "{credits} 받을 예정",
+          review: "{credits} 확인 중",
+          none: {
+            no_place: "한도에 도달해 크레딧 없음",
+            paused: "보상이 일시 중지되어 크레딧 없음",
+            declined: "크레딧 없음",
+            refunded: "결제가 환불되어 크레딧 없음",
+          },
+        },
+      },
       problem: {
         timeout: "제시간에 로그인이 완료되지 않았습니다. 다시 시도하세요.",
         denied: "브라우저에서 로그인이 거부되었습니다.",
@@ -542,6 +600,7 @@ export default {
           "지금은 요금제를 변경할 수 없습니다. 나중에 다시 시도하거나 ‘구독 관리’를 확인하세요.",
         "plan-change-unknown":
           "응답이 없어 변경이 완료되었는지 Pine이 알 수 없습니다. 다시 시도하기 전에 여기에서 현재 요금제를 확인하세요.",
+        "referrals-closed": "지금은 이 계정에서 친구를 초대할 수 없습니다.",
         failed: "문제가 발생했습니다. 다시 시도하세요.",
       },
       requestProblem: {
@@ -1981,6 +2040,14 @@ export default {
       switchBack: "이전 모델로 되돌리기",
       confirmTitle: "{model}(으)로 전환할까요?",
       confirmAction: "전환",
+    },
+    octavoTrial: {
+      available:
+        "Octavo {plan} 체험({days}일)을 사용할 수 있습니다. 첫 메시지를 보내면 시작됩니다. 이후 Free 요금제로 바뀌며 요금은 청구되지 않습니다.",
+      started:
+        "{plan} 체험이 시작되었으며 {date}에 끝납니다. 이후 Free 요금제로 바뀌며 요금은 청구되지 않습니다.",
+      ending:
+        "{plan} 체험이 {date}에 끝납니다. 체험 한도의 {used}를 사용했습니다. Free에서는 주간 사용 한도와 동시에 실행할 수 있는 작업이 줄고 Free에 포함된 모델만 사용할 수 있습니다. 요금은 청구되지 않습니다.",
     },
     octavoUsage: {
       fast: "Octavo 사용 한도가 평소보다 빠르게 줄고 있습니다. 이미 {used}를 사용했습니다.",
