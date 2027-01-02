@@ -7,13 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Every release section here has a matching section in the Chinese changelog.
 
-## [Unreleased]
+## [0.60.0] - 2027-01-02
+
+> **Highlights**: search within a conversation, have the Orchestrator watch any conversation, and follow Pine's work in a drawer on a phone.
 
 ### Added
 
 - **Search within a conversation**: press `⌘/Ctrl + F`, or choose "Search conversation" in the "⋯" menu at the top right or in a conversation's right-click menu, to search everything you and Pine wrote in it, including older messages that are not loaded yet. Press Enter to jump to a match and highlight it, and Enter again for the next one.
-- **Invite friends to Octavo**: once Octavo opens this to your account, Settings › Octavo has "Invite friends" with your invitation link, how far each friend got, and the credits you received and can still expect. Friends are shown only as numbers.
-- **Trial for invited friends**: somebody who signed up through a friend's link can try a paid plan. The trial begins with their first message to Octavo. Pine says when it ends and reminds them once on the last day. After that the plan is Free again, and nothing is charged.
 - **Have the Orchestrator watch other conversations**: the Orchestrator can keep an eye on conversations you started yourself. Just tell it, for example "let me know when that one is done". It then hears each time that conversation finishes, fails or is stopped, and tells you where you asked, on the computer or in WeChat. This lasts across restarts of Pine until you tell it to stop.
 
 ### Changed
