@@ -18,6 +18,8 @@ Every release section here has a matching section in the Chinese changelog.
 
 ### Changed
 
+- **Pine's work opens in a drawer on a phone**: tapping the line that sums up Pine's work now slides its steps up from the bottom of the screen instead of unfolding them inside the conversation. Swipe the drawer down and the conversation is where you left it. On a computer the steps still unfold in place.
+- **Easier to read what Pine wrote while working**: in the opened steps, Pine's own words are now in the normal text color without a message icon, so they stand out from the grey tool calls.
 - **Fewer interruptions from the Orchestrator**: in Auto Approve, the approval model now decides first when the Orchestrator sends a message to a conversation it did not start, stops or renames one, or sends one of its files to WeChat. You are asked only when it cannot tell. Let Me Review still asks every time.
 
 ### Fixed

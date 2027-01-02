@@ -515,8 +515,13 @@ From top to bottom:
      call details), each reasoning run as one line without an icon (its text
      lined up with the tools' text), cut off at the end (clicking it opens
      a "Reasoning" dialog with the whole run), and the text written between
-     steps in grey behind a message icon, also lined up with the tools'
-     text. Reasoning still being written shows in full instead: under
+     steps, which looks like reply text: in the normal text color, without an
+     icon, starting where the tools' icons do. On a phone-sized width the
+     block does not unfold: the same steps open in a drawer that rises from
+     the bottom over the conversation, titled "Working" while the turn works
+     and with the summary of the steps once it is done. Swiping it down or
+     tapping above it closes it, and the conversation is where it was;
+     opening a file from it closes it too. Reasoning still being written shows in full instead: under
      "Thinking (…)", it streams into a smaller scrolling panel that follows
      its newest line, until the user scrolls up in it (back at the bottom, it
      follows again). When that reasoning ends, the panel folds up smoothly as

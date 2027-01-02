@@ -4,11 +4,11 @@ import { useFollowingPanel } from "@/composables/useFollowingPanel";
 import { useFitsWidth } from "@/composables/useFitsWidth";
 import { useLineSwap } from "@/composables/useLineSwap";
 import { useMountedWhileOpen } from "@/composables/useMountedWhileOpen";
+import { usePhoneLayout } from "@/composables/usePhoneLayout";
 import {
   BrainIcon,
   CheckIcon,
   ChevronRightIcon,
-  MessageSquareTextIcon,
   PenLineIcon,
   RotateCwIcon,
   ShieldBanIcon,
@@ -16,8 +16,10 @@ import {
 } from "@lucide/vue";
 import {
   computed,
+  inject,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   useId,
   useTemplateRef,
@@ -29,6 +31,12 @@ import { useI18n } from "vue-i18n";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Badge } from "@/components/ui/badge";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Spinner } from "@/components/ui/spinner";
 import { nestedScrollerTakes } from "@/components/ui/message-scroller/nestedScroll";
 import { prefersReducedMotion } from "@/lib/animateScroll";
@@ -38,6 +46,7 @@ import { useRetryingText } from "@/composables/useRetryingText";
 import { isNetworkError } from "@/lib/networkErrors";
 import { onTextRevealed } from "@/composables/useTranscriptJump";
 import { useThinkingDuration } from "@/composables/useThinkingDuration";
+import { markdownFileLinkOpener } from "@/components/markdown/fileLink";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
 import ProjectToolCallMarker from "./ProjectToolCallMarker.vue";
@@ -60,7 +69,8 @@ import {
  * the turn works, one line naming its latest step (under a row for each other
  * tool call made along with it) and one with the latest text it wrote
  * between steps; once it is done, a summary of its steps (and
- * still that text, when a steering message or a notice cut the work off). It opens into every step in order, in a panel of its own height that scrolls.
+ * still that text, when a steering message or a notice cut the work off). It opens into every step in order, in a panel of its own height that scrolls;
+ * on a phone, in a drawer over the conversation.
  */
 const props = defineProps<{
   segment: WorkSegment;
@@ -83,8 +93,31 @@ const props = defineProps<{
 const { locale, t } = useI18n();
 const contentId = useId();
 const isExpanded = ref(false);
+/** A phone shows the steps in a drawer, and the block itself stays as it is. */
+const usesDrawer = usePhoneLayout();
+const isUnfolded = computed(() => isExpanded.value && !usesDrawer.value);
 /** Matches the 500ms grid-rows collapse transition below. */
-const isContentMounted = useMountedWhileOpen(isExpanded, 500);
+const isContentMounted = useMountedWhileOpen(isUnfolded, 500);
+
+/** A file opens in a tab of its own, which the drawer would cover. */
+async function uncovered(
+  opening: boolean | Promise<boolean>,
+): Promise<boolean> {
+  const opened = await opening;
+  if (opened && usesDrawer.value) isExpanded.value = false;
+  return opened;
+}
+const openStepFile = computed(() => {
+  const { openFile } = props;
+  return (
+    openFile &&
+    ((path: string, toolCall: PineToolCall) =>
+      uncovered(openFile(path, toolCall)))
+  );
+});
+const openFileLink = inject(markdownFileLinkOpener, undefined);
+if (openFileLink)
+  provide(markdownFileLinkOpener, (path) => uncovered(openFileLink(path)));
 
 const toolCalls = computed(() =>
   props.segment.entries.flatMap((entry) =>
@@ -151,7 +184,7 @@ const activity = computed(() =>
 const NO_CALLS: readonly ToolEntry[] = [];
 /** The calls made along with the latest; the open panel lists them itself. */
 const parallelCalls = computed(() =>
-  isExpanded.value ? NO_CALLS : (props.segment.parallel ?? NO_CALLS),
+  isUnfolded.value ? NO_CALLS : (props.segment.parallel ?? NO_CALLS),
 );
 
 /**
@@ -538,7 +571,16 @@ onTextRevealed((key) => {
   isExpanded.value = true;
   follow.markUserIntent();
 });
+
+/** The drawer itself takes the focus, not the first step in it. */
+function focusDrawer(event: Event): void {
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+}
 const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
+const [DefineSteps, ReuseSteps] = createReusableTemplate<{
+  panelClass: string;
+}>();
 </script>
 
 <template>
@@ -584,6 +626,80 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
         t("project.transcript.workBlock.working")
       }}</span>
     </DefineCurrentLabel>
+    <!-- Every step in order: in the block, or in the drawer. -->
+    <DefineSteps v-slot="{ panelClass }">
+      <div
+        ref="panel"
+        data-slot="work-block-panel"
+        :data-scrollable="scrollableAttr"
+        class="following-panel-fade overflow-y-auto contain-scroll-state"
+        :class="panelClass"
+        @scroll.passive="follow.handleScroll"
+        @wheel.passive="handlePanelWheel"
+        @touchstart.passive="follow.markUserIntent"
+        @pointerdown.passive="follow.markUserIntent"
+        @keydown.passive="follow.markUserIntent"
+      >
+        <div ref="panelBody" class="flex flex-col gap-1">
+          <template v-for="entry in steps" :key="entry.key">
+            <ProjectToolCallMarker
+              v-if="entry.kind === 'tool'"
+              :tool-call="entry.toolCall"
+              :context-tool-calls="toolCalls"
+              nested
+              kind-icon
+              :reviewing="reviewingToolCallIds?.has(entry.toolCall.id) ?? false"
+              :awaiting-approval="
+                awaitingApprovalToolCallIds?.has(entry.toolCall.id) ?? false
+              "
+              :open-file="openStepFile"
+            />
+            <ProjectThinkingLine
+              v-else-if="entry.kind === 'thinking'"
+              :thinking="entry.thinking"
+              :streaming="entry.live"
+              :started-at="entry.startedAt"
+              :full="showsThinkingInFull"
+            />
+            <!-- Reads as the reply does, from the edge of the list: no icon
+               and no grey, which the steps around it have. -->
+            <div
+              v-else
+              data-slot="work-block-text"
+              class="transcript-prose min-w-0 py-1"
+              :data-text-key="entry.key"
+            >
+              <ProjectWorkText
+                :text="entry.text"
+                :streaming="false"
+                :message-id="entry.messageId"
+              />
+            </div>
+          </template>
+          <!-- In the steps' columns. -->
+          <Marker
+            v-if="currentStep && !showsThinkingInFull"
+            data-slot="work-block-current"
+            class="py-1"
+          >
+            <MarkerIcon>
+              <PenLineIcon v-if="currentStep === 'writing'" />
+              <component
+                :is="activityIcon"
+                v-else-if="currentStep === 'retrying'"
+              />
+              <Spinner v-else />
+            </MarkerIcon>
+            <MarkerContent class="truncate tabular-nums">
+              <span v-if="currentStep === 'working'" class="shimmer">{{
+                t("project.transcript.workBlock.working")
+              }}</span>
+              <ReuseCurrentLabel v-else />
+            </MarkerContent>
+          </Marker>
+        </div>
+      </div>
+    </DefineSteps>
     <!-- The full summary line as the header below lays it out (icons, label,
          chevron), only to measure it. -->
     <div
@@ -616,7 +732,8 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
       type="button"
       data-slot="work-block-header"
       class="w-fit max-w-full flex-wrap gap-y-1 cursor-pointer rounded-sm select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-      :aria-controls="contentId"
+      :aria-controls="usesDrawer ? undefined : contentId"
+      :aria-haspopup="usesDrawer ? 'dialog' : undefined"
       :aria-expanded="isExpanded"
       @click="toggleExpanded"
     >
@@ -692,7 +809,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
               <MarkerIcon :key="thinkingText" data-swap="chevron">
                 <ChevronRightIcon
                   class="transition-transform duration-500 ease-out motion-reduce:transition-none"
-                  :class="isExpanded && 'rotate-90'"
+                  :class="isUnfolded && 'rotate-90'"
                 />
               </MarkerIcon>
             </Transition>
@@ -702,101 +819,41 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
     </Marker>
 
     <div
+      v-if="!usesDrawer"
       :id="contentId"
       data-slot="work-block-steps"
       class="grid transition-[grid-template-rows,opacity] duration-500 ease-out-expo motion-reduce:transition-none"
       :class="
-        isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        isUnfolded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
       "
-      :aria-hidden="!isExpanded"
+      :aria-hidden="!isUnfolded"
     >
       <div class="min-h-0 overflow-hidden">
-        <div
+        <ReuseSteps
           v-if="isContentMounted"
-          ref="panel"
-          data-slot="work-block-panel"
-          :data-scrollable="scrollableAttr"
-          class="following-panel-fade mt-2 max-h-72 overflow-y-auto contain-scroll-state pr-1.5 pl-6"
-          @scroll.passive="follow.handleScroll"
-          @wheel.passive="handlePanelWheel"
-          @touchstart.passive="follow.markUserIntent"
-          @pointerdown.passive="follow.markUserIntent"
-          @keydown.passive="follow.markUserIntent"
-        >
-          <div ref="panelBody" class="flex flex-col gap-1">
-            <template v-for="entry in steps" :key="entry.key">
-              <ProjectToolCallMarker
-                v-if="entry.kind === 'tool'"
-                :tool-call="entry.toolCall"
-                :context-tool-calls="toolCalls"
-                nested
-                kind-icon
-                :reviewing="
-                  reviewingToolCallIds?.has(entry.toolCall.id) ?? false
-                "
-                :awaiting-approval="
-                  awaitingApprovalToolCallIds?.has(entry.toolCall.id) ?? false
-                "
-                :open-file="openFile"
-              />
-              <ProjectThinkingLine
-                v-else-if="entry.kind === 'thinking'"
-                :thinking="entry.thinking"
-                :streaming="entry.live"
-                :started-at="entry.startedAt"
-                :full="showsThinkingInFull"
-              />
-              <!-- In the reply's size, grey among the step markers, with its
-                 icon and text in their columns. The icon's box is as tall
-                 as a line of the text, so it centers on the first one. -->
-              <div
-                v-else
-                data-slot="work-block-text"
-                class="flex gap-2 py-1 text-muted-foreground"
-              >
-                <span
-                  class="flex h-[1lh] shrink-0 items-center text-sm/[1.75]"
-                  aria-hidden="true"
-                >
-                  <MessageSquareTextIcon class="size-4" />
-                </span>
-                <div
-                  class="work-block-step-text transcript-prose min-w-0 flex-1"
-                  :data-text-key="entry.key"
-                >
-                  <ProjectWorkText
-                    :text="entry.text"
-                    :streaming="false"
-                    :message-id="entry.messageId"
-                  />
-                </div>
-              </div>
-            </template>
-            <!-- In the steps' columns. -->
-            <Marker
-              v-if="currentStep && !showsThinkingInFull"
-              data-slot="work-block-current"
-              class="py-1"
-            >
-              <MarkerIcon>
-                <PenLineIcon v-if="currentStep === 'writing'" />
-                <component
-                  :is="activityIcon"
-                  v-else-if="currentStep === 'retrying'"
-                />
-                <Spinner v-else />
-              </MarkerIcon>
-              <MarkerContent class="truncate tabular-nums">
-                <span v-if="currentStep === 'working'" class="shimmer">{{
-                  t("project.transcript.workBlock.working")
-                }}</span>
-                <ReuseCurrentLabel v-else />
-              </MarkerContent>
-            </Marker>
-          </div>
-        </div>
+          panel-class="mt-2 max-h-72 pr-1.5 pl-6"
+        />
       </div>
     </div>
+
+    <Drawer v-else v-model:open="isExpanded">
+      <DrawerContent
+        class="pb-[calc(--spacing(7)+var(--safe-area-bottom))] outline-none"
+        :aria-describedby="undefined"
+        :final-focus="headerLine"
+        data-testid="work-block-drawer"
+        @open-auto-focus="focusDrawer"
+      >
+        <DrawerHeader class="shrink-0">
+          <DrawerTitle>{{
+            segment.live
+              ? t("project.transcript.workBlock.working")
+              : summaryLabel
+          }}</DrawerTitle>
+        </DrawerHeader>
+        <ReuseSteps panel-class="min-h-0 flex-1 px-4" />
+      </DrawerContent>
+    </Drawer>
 
     <!-- What the model last wrote between steps, read as a reply. Text
          still being written streams here; once the model works on, it stays
@@ -832,10 +889,3 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
     </Transition>
   </div>
 </template>
-
-<style scoped>
-/* markstream sets the reply's color on its own container. */
-.work-block-step-text :deep(.markstream-vue) {
-  color: var(--muted-foreground);
-}
-</style>
