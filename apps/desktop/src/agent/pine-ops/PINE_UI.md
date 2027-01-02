@@ -2200,6 +2200,8 @@ the user opens themselves do not pulse.
       "Retry" stands beside the reason.
     - Invite friends: only while Octavo offers it to the account, or when the
       account already invited somebody; otherwise nothing in Pine mentions it.
+      "Limited time" stands beside the heading while new invitations are
+      accepted.
       The rules, with all numbers, come from Octavo. "Create invitation link"
       makes the account's link, which stays the same from then on and has "Copy
       link". Below are "Credits received", "Credits to come" and "Rewards left

@@ -553,6 +553,7 @@ export default {
       },
       referrals: {
         title: "Inviter des amis",
+        limited: "Durée limitée",
         link: "Lien d’invitation",
         create: "Créer un lien d’invitation",
         copy: "Copier le lien",

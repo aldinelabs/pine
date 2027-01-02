@@ -503,6 +503,7 @@ export default {
       },
       referrals: {
         title: "邀請好友",
+        limited: "限時",
         link: "邀請連結",
         create: "建立邀請連結",
         copy: "複製連結",

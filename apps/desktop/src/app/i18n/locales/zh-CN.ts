@@ -502,6 +502,7 @@ export default {
       },
       referrals: {
         title: "邀请好友",
+        limited: "限时",
         link: "邀请链接",
         create: "创建邀请链接",
         copy: "复制链接",

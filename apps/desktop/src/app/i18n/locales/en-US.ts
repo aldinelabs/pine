@@ -538,6 +538,7 @@ export default {
       },
       referrals: {
         title: "Invite friends",
+        limited: "Limited time",
         link: "Invitation link",
         create: "Create invitation link",
         copy: "Copy link",

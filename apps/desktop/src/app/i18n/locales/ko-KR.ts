@@ -535,6 +535,7 @@ export default {
       },
       referrals: {
         title: "친구 초대",
+        limited: "기간 한정",
         link: "초대 링크",
         create: "초대 링크 만들기",
         copy: "링크 복사",

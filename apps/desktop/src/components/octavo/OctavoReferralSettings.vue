@@ -3,6 +3,7 @@ import { CopyIcon, LinkIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { toast } from "vue-sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import {
@@ -195,8 +196,18 @@ async function copyLink(): Promise<void> {
 
 <template>
   <FieldSet data-testid="octavo-referrals">
-    <FieldLegend variant="label" class="text-xs text-muted-foreground">
+    <FieldLegend
+      variant="label"
+      class="flex items-center gap-2 text-xs text-muted-foreground"
+    >
       {{ t("preferences.aldineAccount.referrals.title") }}
+      <Badge
+        v-if="!isStopped"
+        data-testid="octavo-referrals-limited"
+        variant="outline"
+      >
+        {{ t("preferences.aldineAccount.referrals.limited") }}
+      </Badge>
     </FieldLegend>
 
     <div

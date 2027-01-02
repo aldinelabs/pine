@@ -255,6 +255,14 @@ it("lists the newest friends first, and all of them on request", async () => {
   expect(count()).toBe(7);
 });
 
+it("calls it limited in time only while new friends are let in", async () => {
+  const badge = async () =>
+    (await mountSettings()).find('[data-testid="octavo-referrals-limited"]');
+  expect((await badge()).text()).toBe("Limited time");
+  referrals.mockResolvedValue(answer({ open: false, canInvite: false }));
+  expect((await badge()).exists()).toBe(false);
+});
+
 it("keeps showing what was begun once invitations stopped", async () => {
   referrals.mockResolvedValue(
     answer({
