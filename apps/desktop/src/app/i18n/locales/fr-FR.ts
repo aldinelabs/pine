@@ -560,7 +560,7 @@ export default {
         linkOff:
           "Ce lien ne fonctionne pas pour le moment. Ne le partagez pas pour l’instant.",
         stopped:
-          "Les nouvelles invitations sont terminées. Les essais commencés par vos amis et ce que vous avez gagné restent acquis.",
+          "Les nouvelles invitations ne sont pas acceptées pour le moment. Les essais commencés par vos amis et ce que vous avez gagné restent acquis.",
         given: "Crédits reçus",
         pending: "Crédits à venir",
         places: "Récompenses d’utilisation restantes",

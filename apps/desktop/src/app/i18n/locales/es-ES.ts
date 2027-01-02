@@ -561,7 +561,7 @@ export default {
         linkOff:
           "Este enlace no funciona ahora mismo, así que no lo compartas por el momento.",
         stopped:
-          "Ya no se admiten nuevas invitaciones. Las pruebas que empezaron tus amigos y lo que has ganado siguen en pie.",
+          "Por ahora no se admiten nuevas invitaciones. Las pruebas que empezaron tus amigos y lo que has ganado siguen en pie.",
         given: "Créditos recibidos",
         pending: "Créditos pendientes",
         places: "Recompensas por uso restantes",

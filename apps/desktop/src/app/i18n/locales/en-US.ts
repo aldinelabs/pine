@@ -544,7 +544,7 @@ export default {
         copied: "Invitation link copied",
         linkOff: "This link does not work right now, so do not share it yet.",
         stopped:
-          "New invitations have stopped. What your friends began and what you earned goes on.",
+          "New invitations aren’t being accepted right now. What your friends began and what you earned goes on.",
         given: "Credits received",
         pending: "Credits to come",
         places: "Rewards left for friends' use",

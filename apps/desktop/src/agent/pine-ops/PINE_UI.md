@@ -2190,7 +2190,7 @@ the user opens themselves do not pulse.
       subscription: received and until when they are valid, expected and when,
       being checked, or why there are none. "Show all" lists more than the
       newest five. Names, email addresses and accounts of friends are never
-      shown. When new invitations have stopped, the page says so and keeps
+      shown. While no new invitations are accepted, the page says so and keeps
       showing the rest. Nobody needs an invitation or a friend to sign up.
     - Test models: only for the few accounts to which Octavo opened models
       that are being tried out. Each has a row with its name, the share used

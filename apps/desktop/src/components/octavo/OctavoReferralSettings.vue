@@ -75,7 +75,7 @@ const conditions = computed(() => {
   return [used, paid, credits, limit, review].filter((note) => note !== null);
 });
 const link = computed(() => props.referrals.link);
-/** New invitations were stopped for everyone; what was begun goes on. */
+/** No new invitations are accepted from anyone, perhaps only for now; what was begun goes on. */
 const isStopped = computed(() => !props.referrals.open || !props.rules.open);
 
 const figures = computed(() => {

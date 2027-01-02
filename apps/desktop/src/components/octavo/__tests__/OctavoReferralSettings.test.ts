@@ -266,7 +266,9 @@ it("keeps showing what was begun once invitations stopped", async () => {
   );
   const wrapper = await mountSettings();
   const section = wrapper.get(SECTION);
-  expect(section.text()).toContain("New invitations have stopped.");
+  expect(section.text()).toContain(
+    "New invitations aren’t being accepted right now.",
+  );
   expect(section.find('[data-testid="octavo-referrals-copy"]').exists()).toBe(
     false,
   );

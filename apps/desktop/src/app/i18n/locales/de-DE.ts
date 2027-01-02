@@ -565,7 +565,7 @@ export default {
         linkOff:
           "Dieser Link funktioniert gerade nicht. Teile ihn vorerst nicht.",
         stopped:
-          "Neue Einladungen sind beendet. Begonnene Testphasen deiner Freunde und deine verdienten Credits bleiben bestehen.",
+          "Derzeit sind keine neuen Einladungen möglich. Begonnene Testphasen deiner Freunde und deine verdienten Credits bleiben bestehen.",
         given: "Erhaltene Credits",
         pending: "Ausstehende Credits",
         places: "Verbleibende Belohnungen für die Nutzung",
