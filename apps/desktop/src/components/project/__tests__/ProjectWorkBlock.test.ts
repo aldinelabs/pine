@@ -1,14 +1,10 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import {
-  BrainIcon,
-  CheckIcon,
-  FileTextIcon,
-  MessageSquareTextIcon,
-  ShieldBanIcon,
-} from "@lucide/vue";
+import { BrainIcon, CheckIcon, FileTextIcon, ShieldBanIcon } from "@lucide/vue";
 import { createPinia } from "pinia";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineComponent, h, inject } from "vue";
 import { createAppI18n } from "@/app/i18n";
+import { markdownFileLinkOpener } from "@/components/markdown/fileLink";
 import type { PineToolCall } from "@/shared/sessions";
 import IntelligentUiBlock from "@/components/intelligent-ui/IntelligentUiBlock.vue";
 import ProjectWorkBlock from "../ProjectWorkBlock.vue";
@@ -20,6 +16,26 @@ const read: PineToolCall = {
   status: "complete",
   input: { path: "/project/src/main.ts" },
 };
+
+function stubMedia(matches: (query: string) => boolean): void {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matches(query),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
+/** Text whose click opens a file link; with Alt, one that does not exist. */
+const LinkOpener = defineComponent({
+  setup() {
+    const open = inject(markdownFileLinkOpener);
+    return () =>
+      h("a", {
+        onClick: (event: MouseEvent) =>
+          open?.(event.altKey ? "missing.md" : "notes.md"),
+      });
+  },
+});
 
 function mountBlock(
   segment: WorkSegment,
@@ -163,7 +179,7 @@ describe("ProjectWorkBlock", () => {
     wrapper.unmount();
   });
 
-  it("lists the text written between steps behind a message icon", async () => {
+  it("lists the text written between steps as reply text, without an icon", async () => {
     const wrapper = mountBlock({
       key: "a1:0",
       live: false,
@@ -175,14 +191,129 @@ describe("ProjectWorkBlock", () => {
     await wrapper.get('[data-slot="work-block-header"]').trigger("click");
     await flushPromises();
     const text = wrapper.get('[data-slot="work-block-text"]');
-    expect(text.findComponent(MessageSquareTextIcon).exists()).toBe(true);
+    expect(text.find("svg").exists()).toBe(false);
+    expect(text.classes()).not.toContain("text-muted-foreground");
+    expect(text.attributes("data-text-key")).toBe("a1:0");
     expect(text.text()).toBe("Looking.");
     wrapper.unmount();
   });
 
+  describe("on a phone", () => {
+    const drawer = () =>
+      document.body.querySelector<HTMLElement>(
+        '[data-testid="work-block-drawer"]',
+      );
+    const note = { kind: "text" as const, key: "a1:0", text: "Looking." };
+    const step = { kind: "tool" as const, key: "a1:1", toolCall: read };
+
+    beforeEach(() => {
+      stubMedia((query) => query === "(width < 40rem)");
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("opens the steps in a drawer and leaves the block as it is", async () => {
+      const wrapper = mountBlock({
+        key: "a1:0",
+        live: false,
+        entries: [note, step],
+      });
+      const header = wrapper.get('[data-slot="work-block-header"]');
+      expect(header.attributes("aria-haspopup")).toBe("dialog");
+      await header.trigger("click");
+      await flushPromises();
+      expect(wrapper.find('[data-slot="work-block-steps"]').exists()).toBe(
+        false,
+      );
+      expect(wrapper.find('[data-slot="work-block-panel"]').exists()).toBe(
+        false,
+      );
+      expect(header.find(".rotate-90").exists()).toBe(false);
+      expect(
+        drawer()?.querySelector('[data-slot="drawer-title"]')?.textContent,
+      ).toBe("Read 1 files");
+      expect(
+        drawer()?.querySelector('[data-slot="work-block-text"]')?.textContent,
+      ).toContain("Looking.");
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      await flushPromises();
+      expect(header.attributes("aria-expanded")).toBe("false");
+      expect(drawer()).toBeNull();
+      wrapper.unmount();
+    });
+
+    it("goes on in the open drawer while the block works", async () => {
+      const wrapper = mountBlock({
+        key: "a1:0",
+        live: true,
+        entries: [note],
+        activity: { kind: "working", key: "a1:1" },
+      });
+      await wrapper.get('[data-slot="work-block-header"]').trigger("click");
+      await flushPromises();
+      const opened = drawer();
+      const title = () =>
+        drawer()?.querySelector('[data-slot="drawer-title"]')?.textContent;
+      expect(title()).toBe("Working");
+      const entries = [
+        note,
+        step,
+        { kind: "text" as const, key: "a1:2", text: "Found it." },
+      ];
+      await wrapper.setProps({
+        segment: {
+          key: "a1:0",
+          live: true,
+          entries,
+          activity: { kind: "writing", key: "a1:3" },
+        },
+      });
+      await flushPromises();
+      expect(drawer()).toBe(opened);
+      expect(drawer()?.textContent).toContain("Found it.");
+      expect(
+        drawer()?.querySelector('[data-slot="work-block-current"]')
+          ?.textContent,
+      ).toContain("Writing");
+      await wrapper.setProps({
+        segment: { key: "a1:0", live: false, entries },
+      });
+      expect(drawer()).toBe(opened);
+      expect(title()).toBe("Read 1 files");
+      wrapper.unmount();
+    });
+
+    it("closes the drawer for a file a link in it opens", async () => {
+      const openLink = vi.fn((path: string) => path !== "missing.md");
+      const wrapper = mount(ProjectWorkBlock, {
+        props: { segment: { key: "a1:0", live: false, entries: [note, step] } },
+        global: {
+          plugins: [createAppI18n("en-US"), createPinia()],
+          provide: { [markdownFileLinkOpener as symbol]: openLink },
+          stubs: { ProjectWorkText: LinkOpener },
+        },
+        attachTo: document.body,
+      });
+      const header = wrapper.get('[data-slot="work-block-header"]');
+      await header.trigger("click");
+      await flushPromises();
+      const text = wrapper.getComponent(LinkOpener);
+      await text.trigger("click", { altKey: true });
+      await flushPromises();
+      expect(openLink).toHaveBeenLastCalledWith("missing.md");
+      expect(header.attributes("aria-expanded")).toBe("true");
+      await text.trigger("click");
+      await flushPromises();
+      expect(openLink).toHaveBeenLastCalledWith("notes.md");
+      expect(header.attributes("aria-expanded")).toBe("false");
+      wrapper.unmount();
+    });
+  });
+
   it("unfolds its first line above text that was already showing", () => {
     const animate = vi.fn();
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    stubMedia(() => false);
     // The test DOM may lack it, so it is defined rather than spied on.
     const original = Object.getOwnPropertyDescriptor(
       HTMLElement.prototype,

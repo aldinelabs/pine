@@ -87,10 +87,13 @@ export function useTranscriptJump(options: {
   let observer: MutationObserver | undefined;
 
   function textElement(key: string): HTMLElement | null {
+    const selector = `[data-text-key=${quoted(key)}]`;
     return (
-      options.container.value?.querySelector<HTMLElement>(
-        `[data-text-key=${quoted(key)}]`,
-      ) ?? null
+      options.container.value?.querySelector<HTMLElement>(selector) ??
+      // On a phone the steps of a work block open in a drawer over the page.
+      document.querySelector<HTMLElement>(
+        `[data-slot="drawer-content"] ${selector}`,
+      )
     );
   }
 
@@ -134,9 +137,10 @@ export function useTranscriptJump(options: {
     );
     if (!viewport || !target) return false;
     if (range) revealInside(range, viewport);
+    const text = textElement(target.match.textKey);
+    // Text in a drawer: the conversation goes to the message it belongs to.
     const passage =
-      range ??
-      textElement(target.match.textKey) ??
+      (viewport.contains(text) ? (range ?? text) : undefined) ??
       viewport.querySelector(
         `[data-message-id=${quoted(target.match.messageId)}]`,
       );
