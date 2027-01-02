@@ -5,6 +5,7 @@ import { createAppI18n } from "@/app/i18n";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
 import { useAssistantStore } from "@/stores/assistant";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useSessionStore } from "@/stores/session";
 import AssistantSidebarEntry from "../AssistantSidebarEntry.vue";
 
@@ -82,6 +83,30 @@ describe("AssistantSidebarEntry", () => {
     expect(entry.find('[data-slot="assistant-entry-waiting"]').exists()).toBe(
       true,
     );
+    wrapper.unmount();
+  });
+
+  it("searches its conversation from the right-click menu", async () => {
+    activeTab.value = null;
+    openAssistant.mockResolvedValue(true);
+    const { wrapper } = mountEntry((_sessions, assistant) => {
+      assistant.session = {
+        id: "s1",
+        createdAt: "2026-11-26T00:00:00.000Z",
+        messageCount: 1,
+        updatedAt: "2026-11-26T00:00:00.000Z",
+      };
+    });
+    await flushPromises();
+    await wrapper.get('[data-testid="assistant-entry"]').trigger("contextmenu");
+    await flushPromises();
+    document
+      .querySelector<HTMLElement>('[data-testid="assistant-entry-search"]')!
+      .click();
+    await vi.waitFor(() =>
+      expect(useConversationSearchStore().request).toHaveBeenCalledWith("s1"),
+    );
+    expect(openAssistant).toHaveBeenCalled();
     wrapper.unmount();
   });
 

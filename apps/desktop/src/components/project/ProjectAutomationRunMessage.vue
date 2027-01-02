@@ -3,6 +3,7 @@ import FirstUseHint from "@/components/help/FirstUseHint.vue";
 import { ChevronRightIcon, WorkflowIcon } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { onTextRevealed } from "@/composables/useTranscriptJump";
 import {
   Collapsible,
   CollapsibleContent,
@@ -18,10 +19,17 @@ import {
 } from "@/components/ui/item";
 import type { AutomationRunMessage } from "@/shared/automationRunMessage";
 
-const props = defineProps<{ run: AutomationRunMessage }>();
+const props = defineProps<{
+  run: AutomationRunMessage;
+  /** The key a search finds the instructions by. */
+  textKey?: string;
+}>();
 
 const { t, locale } = useI18n();
 const showInstructions = ref(false);
+onTextRevealed((key) => {
+  if (key === props.textKey) showInstructions.value = true;
+});
 const startedAt = computed(() => {
   const date = new Date(props.run.startedAt);
   return Number.isNaN(date.getTime())
@@ -65,6 +73,7 @@ const startedAt = computed(() => {
           <p
             data-slot="automation-run-instructions"
             class="text-sm whitespace-pre-wrap"
+            :data-text-key="textKey"
           >
             {{ run.instructions }}
           </p>

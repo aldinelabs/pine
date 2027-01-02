@@ -1971,6 +1971,7 @@ export default {
     moveToGroupAction: "Mover a carpeta",
     removeFromGroupAction: "Quitar de la carpeta",
     renameAction: "Renombrar conversación",
+    findAction: "Buscar en la conversación",
     forkAction: "Duplicar conversación",
     forkName: "{name} (copia)",
     exportAction: "Exportar conversación",
@@ -2930,6 +2931,14 @@ export default {
       submit: "Enviar",
     },
     transcript: {
+      search: {
+        placeholder: "Buscar en la conversación",
+        results: "Resultados de la búsqueda",
+        noResults: "No hay coincidencias",
+        loading: "Buscando en mensajes anteriores",
+        you: "Tú",
+        pine: "Pine",
+      },
       deleteMessage: "Eliminar mensaje",
       confirmDeleteMessage: "Confirmar",
       deleteMessageFailed: "No se pudo eliminar el mensaje",

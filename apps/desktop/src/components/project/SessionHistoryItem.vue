@@ -204,6 +204,7 @@ function onClick() {
 
 const emit = defineEmits<{
   open: [];
+  search: [];
   pin: [pinned: boolean];
   rename: [];
   fork: [];
@@ -227,6 +228,7 @@ const emit = defineEmits<{
       :session="session"
       :pinned="depth > 0 ? undefined : pinned"
       :can-rename="!away"
+      @search="emit('search')"
       @pin="emit('pin', $event)"
       @rename="emit('rename')"
       @fork="emit('fork')"

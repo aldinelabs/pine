@@ -3,6 +3,7 @@ import { createTestingPinia } from "@pinia/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppI18n } from "@/app/i18n";
 import { TEMPORARY_WORKSPACE_PROJECT_ID } from "@/shared/projects";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import ProjectTabsOverflowMenu from "../ProjectTabsOverflowMenu.vue";
@@ -66,14 +67,19 @@ function mountMenu(
   });
 }
 
+/** An item's words, without its shortcut. */
+function labelOf(item: Element): string | undefined {
+  const words = item.cloneNode(true) as Element;
+  words.querySelector('[aria-hidden="true"][data-visible]')?.remove();
+  return words.textContent?.trim();
+}
+
 async function openMenu(wrapper: ReturnType<typeof mountMenu>) {
   const trigger = wrapper.get('button[aria-label="More actions"]');
   await trigger.trigger("pointerdown", { button: 0, ctrlKey: false });
   await trigger.trigger("keydown", { key: "Enter" });
   await flushPromises();
-  return [...document.querySelectorAll('[role="menuitem"]')].map((item) =>
-    item.textContent?.trim(),
-  );
+  return [...document.querySelectorAll('[role="menuitem"]')].map(labelOf);
 }
 
 afterEach(() => {
@@ -82,7 +88,7 @@ afterEach(() => {
 
 async function choose(label: string) {
   const item = [...document.querySelectorAll('[role="menuitem"]')].find(
-    (entry) => entry.textContent?.trim() === label,
+    (entry) => labelOf(entry) === label,
   );
   await new DOMWrapper(item).trigger("click");
   await flushPromises();
@@ -92,6 +98,7 @@ describe("ProjectTabsOverflowMenu", () => {
   it("offers Pin and Fork beside the other session actions", async () => {
     const wrapper = mountMenu("p1");
     expect(await openMenu(wrapper)).toEqual([
+      "Search conversation",
       "Pin conversation",
       "Rename conversation",
       "Fork conversation",
@@ -104,6 +111,18 @@ describe("ProjectTabsOverflowMenu", () => {
     await choose("Fork conversation");
     expect(forkSession).toHaveBeenCalledWith(
       expect.objectContaining({ id: "s1" }),
+    );
+    wrapper.unmount();
+  });
+
+  it("opens the conversation's search once the menu is gone", async () => {
+    const wrapper = mountMenu("p1");
+    const search = useConversationSearchStore();
+    await openMenu(wrapper);
+    await choose("Search conversation");
+    await vi.waitFor(() => expect(search.request).toHaveBeenCalledWith("s1"));
+    expect(document.activeElement).not.toBe(
+      wrapper.get('button[aria-label="More actions"]').element,
     );
     wrapper.unmount();
   });
@@ -123,6 +142,7 @@ describe("ProjectTabsOverflowMenu", () => {
       sessionParents: { s1: "parent" },
     });
     expect(await openMenu(wrapper)).toEqual([
+      "Search conversation",
       "Rename conversation",
       "Fork conversation",
       "Export conversation",
@@ -134,6 +154,7 @@ describe("ProjectTabsOverflowMenu", () => {
   it("offers Clear conversation, confirmed with Clear, in the Assistant's tab", async () => {
     const wrapper = mountMenu(TEMPORARY_WORKSPACE_PROJECT_ID, true);
     expect(await openMenu(wrapper)).toEqual([
+      "Search conversation",
       "Export conversation",
       "Clear conversation",
     ]);

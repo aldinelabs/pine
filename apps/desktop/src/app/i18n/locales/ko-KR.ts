@@ -1919,6 +1919,7 @@ export default {
     moveToGroupAction: "폴더로 이동",
     removeFromGroupAction: "폴더에서 제거",
     renameAction: "대화 이름 변경",
+    findAction: "대화 내용 검색",
     forkAction: "대화 복제",
     forkName: "{name} (사본)",
     exportAction: "대화 내보내기",
@@ -2857,6 +2858,14 @@ export default {
       submit: "제출",
     },
     transcript: {
+      search: {
+        placeholder: "대화에서 검색",
+        results: "검색 결과",
+        noResults: "일치하는 내용이 없습니다",
+        loading: "이전 메시지 검색 중",
+        you: "나",
+        pine: "Pine",
+      },
       deleteMessage: "메시지 삭제",
       confirmDeleteMessage: "삭제 확인",
       deleteMessageFailed: "메시지를 삭제할 수 없습니다",

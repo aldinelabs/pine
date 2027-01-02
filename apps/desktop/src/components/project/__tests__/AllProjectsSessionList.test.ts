@@ -22,6 +22,7 @@ import {
 } from "@/shared/projects";
 import type { ProjectSessionSearchResult } from "@/shared/sessions";
 import { useContentTabsStore } from "@/stores/contentTabs";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useProjectStore } from "@/stores/project";
 import { useProjectIndexStore } from "@/stores/projectIndex";
 import SessionGroupDialog from "@/components/sessions/SessionGroupDialog.vue";
@@ -477,6 +478,26 @@ describe("AllProjectsSessionList", () => {
       expect(useSessionHistoryStore().projectOrder).toBeNull();
       wrapper.unmount();
     });
+  });
+
+  it("opens a session with its search from the right-click menu", async () => {
+    const { wrapper } = await mountList();
+    await wrapper
+      .get(`[data-session-id="${sessions[0].id}"]`)
+      .trigger("contextmenu");
+    await flushPromises();
+    document
+      .querySelector<HTMLElement>('[data-session-action="search"]')!
+      .click();
+    await vi.waitFor(() =>
+      expect(useConversationSearchStore().requestedSessionId).toBe(
+        sessions[0].id,
+      ),
+    );
+    expect(useContentTabsStore().tabs).toContainEqual(
+      expect.objectContaining({ kind: "session", sessionId: sessions[0].id }),
+    );
+    wrapper.unmount();
   });
 
   it("nests sessions under their project and keeps empty projects", async () => {

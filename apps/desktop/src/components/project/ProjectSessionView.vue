@@ -102,6 +102,7 @@ import ProjectTitleSuggestion from "./ProjectTitleSuggestion.vue";
 import SessionRenameDialog from "@/components/sessions/SessionRenameDialog.vue";
 import ProjectSessionHints from "./ProjectSessionHints.vue";
 import ProjectSessionWheels from "./ProjectSessionWheels.vue";
+import ProjectConversationSearch from "./ProjectConversationSearch.vue";
 import ProjectTranscriptMessage from "./ProjectTranscriptMessage.vue";
 import ProjectTranscriptSelectionMenu from "./ProjectTranscriptSelectionMenu.vue";
 import { parseChoicesMessage, withChoicesInWords } from "@/shared/choices";
@@ -115,7 +116,9 @@ import type { TranscriptSelection } from "@/lib/transcriptSelection";
 import { useCacheLoss } from "@/composables/useCacheLoss";
 import { useSessionCommands } from "@/composables/useSessionCommands";
 import { useSideChat } from "@/composables/useSideChat";
+import { REVEALED_TEXT_KEY } from "@/composables/useTranscriptJump";
 import { useSideChatHighlights } from "@/composables/useSideChatHighlights";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useSideChatStore } from "@/stores/sideChat";
 import type { PineToolCall } from "@/shared/sessions";
 import type { PineAuthoringTarget } from "@/shared/sessionMutators";
@@ -1304,17 +1307,103 @@ const OPEN_OVERLAY_SELECTOR = [
   '[role="listbox"][data-state="open"]',
 ].join(", ");
 
+const conversationSearch = useConversationSearchStore();
+const searchPanel =
+  useTemplateRef<InstanceType<typeof ProjectConversationSearch>>("searchPanel");
+const isSearchOpen = ref(false);
+/** The text a search goes to, for what folds it away. */
+const revealedText = shallowRef<{ key: string }>();
+provide(REVEALED_TEXT_KEY, revealedText);
+/** Stays once a search went somewhere, so closing it moves nothing. */
+const hasSearchRoom = ref(false);
+watch(revealedText, (text) => {
+  if (text) hasSearchRoom.value = true;
+});
+
+async function openSearch(): Promise<void> {
+  if (!props.sessionId) return;
+  isSearchOpen.value = true;
+  await nextTick();
+  searchPanel.value?.focus();
+}
+watch(
+  () => props.sessionId,
+  () => {
+    isSearchOpen.value = false;
+    hasSearchRoom.value = false;
+  },
+);
+// Opened from a menu, which may open the conversation first.
+watch(
+  () =>
+    isActive.value &&
+    !!props.sessionId &&
+    conversationSearch.requestedSessionId === props.sessionId,
+  (requested) => {
+    if (!requested) return;
+    conversationSearch.clear();
+    void openSearch();
+  },
+  { immediate: true, flush: "post" },
+);
+
+const isMacKeyboard = navigator.platform.startsWith("Mac");
+/** Ctrl+F moves the cursor in a Mac's text fields, so only Cmd+F searches. */
+function searchOnShortcut(event: KeyboardEvent): void {
+  if (event.key.toLowerCase() !== "f" || event.defaultPrevented) return;
+  if (event.altKey || event.shiftKey) return;
+  if (
+    isMacKeyboard
+      ? !event.metaKey || event.ctrlKey
+      : !event.ctrlKey || event.metaKey
+  )
+    return;
+  if (!isActive.value || !props.sessionId) return;
+  if (document.querySelector(OPEN_OVERLAY_SELECTOR)) return;
+  event.preventDefault();
+  void openSearch();
+}
+useEventListener(window, "keydown", searchOnShortcut);
+
+/** Loads what the transcript has not loaded yet, for a search of all of it. */
+async function loadWholeConversation(): Promise<void> {
+  const { sessionId } = props;
+  // What is loaded above the rendered messages stays unrendered.
+  windowStartId.value ??= messages.value[0]?.id ?? null;
+  while (
+    isSearchOpen.value &&
+    hasEarlierMessages.value &&
+    props.sessionId === sessionId
+  ) {
+    const previousCount = messages.value.length;
+    await loadEarlierMessages();
+    if (messages.value.length === previousCount) return;
+  }
+}
+
+function closeSearch(): void {
+  isSearchOpen.value = false;
+  // On a phone that would bring up the keyboard.
+  if (!isPhone.value) composer.value?.focus();
+}
+
 /**
- * Esc interrupts the running turn of the visible conversation, wherever focus
- * is. It yields to anything that already gives Esc a meaning: inputs that
- * handle it, open overlays, and a pending approval or question, where Esc
- * answers rather than stops.
+ * Esc closes an open search first. Otherwise it interrupts the running turn
+ * of the visible conversation, wherever focus is. It yields to anything that
+ * already gives Esc a meaning: inputs that handle it, open overlays, and a
+ * pending approval or question, where Esc answers rather than stops.
  */
 function interruptOnEscape(event: KeyboardEvent): void {
   if (event.key !== "Escape" || event.isComposing || event.defaultPrevented)
     return;
   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-  if (!isActive.value || !isRunning.value || isSubmitting.value) return;
+  if (!isActive.value) return;
+  if (isSearchOpen.value && !document.querySelector(OPEN_OVERLAY_SELECTOR)) {
+    event.preventDefault();
+    closeSearch();
+    return;
+  }
+  if (!isRunning.value || isSubmitting.value) return;
   if (pendingApproval.value || pendingQuestionnaire.value) return;
   if (document.querySelector(OPEN_OVERLAY_SELECTOR)) return;
   event.preventDefault();
@@ -1439,6 +1528,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
           v-if="
             isLoadingMessages &&
             messages.length &&
+            !isSearchOpen &&
             !isTranscriptNavigationActive
           "
           data-slot="history-loading"
@@ -1455,6 +1545,10 @@ async function handleDrop(event: DragEvent): Promise<void> {
           >
             <MessageScrollerContent
               class="session-transcript-content mx-auto py-8"
+              :class="
+                // Room for the first message below the search.
+                hasSearchRoom ? 'pt-20' : undefined
+              "
               spacer-class="h-16"
             >
               <div
@@ -1640,6 +1734,20 @@ async function handleDrop(event: DragEvent): Promise<void> {
           :below="hintsHeight"
           :session-id="props.sessionId"
           @select-approval="selectApprovalOnWheel"
+        />
+
+        <ProjectConversationSearch
+          v-if="isSearchOpen"
+          ref="searchPanel"
+          v-model:revealed="revealedText"
+          :messages="messages"
+          :has-earlier="hasEarlierMessages"
+          :load-all="loadWholeConversation"
+          :ensure-message-loaded="ensureTranscriptMessageLoaded"
+          :container="transcriptRegion"
+          :assistant="isAssistant"
+          @navigation-state-change="isTranscriptNavigationActive = $event"
+          @close="closeSearch"
         />
 
         <ProjectTranscriptOutline

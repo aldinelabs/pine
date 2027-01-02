@@ -10,6 +10,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Search,
   Trash2,
 } from "@lucide/vue";
 import {
@@ -22,6 +23,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { useAfterMenuClose } from "@/composables/useAfterMenuClose";
 import type { PineSessionGroup } from "@/shared/projects";
 import type { PineSessionSummary } from "@/shared/sessions";
 
@@ -38,6 +40,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+  search: [];
   pin: [pinned: boolean];
   rename: [];
   fork: [];
@@ -48,6 +51,8 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+// The search takes the focus, not the row the menu opened on.
+const { afterClose, onCloseAutoFocus } = useAfterMenuClose();
 const groupedSessionIds = computed(
   () => new Set(props.groups.flatMap((group) => group.sessionIds)),
 );
@@ -98,8 +103,15 @@ onUnmounted(clearGroupSubmenuCloseTimer);
     >
       <slot />
     </ContextMenuTrigger>
-    <ContextMenuContent>
+    <ContextMenuContent @close-auto-focus="onCloseAutoFocus">
       <ContextMenuGroup>
+        <ContextMenuItem
+          data-session-action="search"
+          @select="afterClose(() => emit('search'))"
+        >
+          <Search aria-hidden="true" />
+          {{ t("sessions.findAction") }}
+        </ContextMenuItem>
         <ContextMenuItem
           v-if="props.pinned !== undefined"
           data-session-action="pin"

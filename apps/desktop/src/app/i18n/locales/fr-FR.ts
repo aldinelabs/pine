@@ -1973,6 +1973,7 @@ export default {
     moveToGroupAction: "Déplacer vers un dossier",
     removeFromGroupAction: "Retirer du dossier",
     renameAction: "Renommer la conversation",
+    findAction: "Rechercher dans la conversation",
     forkAction: "Dupliquer la conversation",
     forkName: "{name} (copie)",
     exportAction: "Exporter la conversation",
@@ -2936,6 +2937,14 @@ export default {
       submit: "Envoyer",
     },
     transcript: {
+      search: {
+        placeholder: "Rechercher dans la conversation",
+        results: "Résultats de la recherche",
+        noResults: "Aucun résultat",
+        loading: "Recherche dans les messages précédents",
+        you: "Vous",
+        pine: "Pine",
+      },
       deleteMessage: "Supprimer le message",
       confirmDeleteMessage: "Confirmer",
       deleteMessageFailed: "Impossible de supprimer le message",

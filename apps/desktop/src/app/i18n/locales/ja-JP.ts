@@ -1948,6 +1948,7 @@ export default {
     moveToGroupAction: "フォルダに移動",
     removeFromGroupAction: "フォルダから外す",
     renameAction: "会話名を変更",
+    findAction: "会話内を検索",
     forkAction: "会話を複製",
     forkName: "{name}（コピー）",
     exportAction: "会話をエクスポート",
@@ -2894,6 +2895,14 @@ export default {
       submit: "送信",
     },
     transcript: {
+      search: {
+        placeholder: "会話内を検索",
+        results: "検索結果",
+        noResults: "一致する内容はありません",
+        loading: "以前のメッセージを検索中",
+        you: "あなた",
+        pine: "Pine",
+      },
       deleteMessage: "メッセージを削除",
       confirmDeleteMessage: "削除を確認",
       deleteMessageFailed: "メッセージを削除できませんでした",

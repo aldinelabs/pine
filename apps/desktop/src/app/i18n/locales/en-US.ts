@@ -1933,6 +1933,7 @@ export default {
     moveToGroupAction: "Move to folder",
     removeFromGroupAction: "Remove from folder",
     renameAction: "Rename conversation",
+    findAction: "Search conversation",
     forkAction: "Fork conversation",
     forkName: "{name} (copy)",
     exportAction: "Export conversation",
@@ -2874,6 +2875,14 @@ export default {
       submit: "Submit",
     },
     transcript: {
+      search: {
+        placeholder: "Search in conversation",
+        results: "Search results",
+        noResults: "No matches found",
+        loading: "Searching earlier messages",
+        you: "You",
+        pine: "Pine",
+      },
       deleteMessage: "Delete message",
       confirmDeleteMessage: "Confirm delete",
       deleteMessageFailed: "Couldn’t delete the message",

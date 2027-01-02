@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Trash2 } from "@lucide/vue";
+import { Download, Search, Trash2 } from "@lucide/vue";
 import OrchestratorIcon from "@/components/assistant/OrchestratorIcon.vue";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -12,20 +12,26 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { Spinner } from "@/components/ui/spinner";
-import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import {
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { useAfterMenuClose } from "@/composables/useAfterMenuClose";
 import { useAssistantEntry } from "@/composables/useAssistantEntry";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useSessionExport } from "@/composables/useSessionExport";
 import type { PineSessionSummary } from "@/shared/sessions";
 import { useAssistantStore } from "@/stores/assistant";
 import { isOrchestratorTab } from "@/stores/contentTabs";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useSessionStore } from "@/stores/session";
 
 /**
  * The sidebar's fixed entry for Pine's Assistant, above every project: it
  * opens the Assistant's one tab and shows whether it is working or waits
  * on the user. Its right-click menu offers what a session row's does that
- * applies here: Export, and Delete as Clear conversation.
+ * applies here: Search, Export, and Delete as Clear conversation.
  */
 const { t } = useI18n();
 const assistant = useAssistantStore();
@@ -33,6 +39,9 @@ const sessionStore = useSessionStore();
 const { activeTab } = useContentTabNavigation();
 const { openAssistant } = useAssistantEntry();
 const { exportSession } = useSessionExport();
+const { setOpenMobile } = useSidebar();
+const conversationSearch = useConversationSearchStore();
+const { afterClose, onCloseAutoFocus } = useAfterMenuClose();
 const isClearOpen = ref(false);
 const isContextMenuOpen = ref(false);
 
@@ -66,6 +75,12 @@ const status = computed(() => {
   if (sessionStore.isSessionRunning(id)) return "running";
   return "idle";
 });
+
+async function searchConversation(): Promise<void> {
+  const id = sessionId.value;
+  setOpenMobile(false);
+  if (id && (await openAssistant())) conversationSearch.request(id);
+}
 
 const STATUS_LABELS = {
   approval: "sessions.awaitingApproval",
@@ -103,8 +118,16 @@ const STATUS_LABELS = {
           />
         </SidebarMenuButton>
       </ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent @close-auto-focus="onCloseAutoFocus">
         <ContextMenuGroup>
+          <ContextMenuItem
+            data-testid="assistant-entry-search"
+            :disabled="!session"
+            @select="afterClose(searchConversation)"
+          >
+            <Search aria-hidden="true" />
+            {{ t("sessions.findAction") }}
+          </ContextMenuItem>
           <ContextMenuItem
             :disabled="!session"
             @select="session && exportSession(session.id)"

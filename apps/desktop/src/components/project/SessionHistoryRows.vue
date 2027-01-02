@@ -30,6 +30,7 @@ defineProps<{
 
 const emit = defineEmits<{
   open: [session: ProjectSessionSearchResult];
+  search: [session: ProjectSessionSearchResult];
   pin: [session: ProjectSessionSearchResult, pinned: boolean];
   rename: [session: ProjectSessionSearchResult];
   fork: [session: ProjectSessionSearchResult];
@@ -82,6 +83,7 @@ function sessionTitle(session: ProjectSessionSearchResult): string {
       "
       @dragstart="emit('dragstart', $event, session)"
       @open="emit('open', session)"
+      @search="emit('search', session)"
       @pin="emit('pin', session, $event)"
       @rename="emit('rename', session)"
       @fork="emit('fork', session)"

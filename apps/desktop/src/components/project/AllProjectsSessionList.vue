@@ -108,6 +108,7 @@ import type { ProjectSessionSearchResult } from "@/shared/sessions";
 import { useAccountSyncStore } from "@/stores/accountSync";
 import { useAutomationsStore } from "@/stores/automations";
 import { isNewSessionDraft } from "@/stores/contentTabs";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useHelpStore } from "@/stores/help";
 import { useProjectStore } from "@/stores/project";
 import {
@@ -159,6 +160,7 @@ const displayName = useProjectDisplayName();
 const { exportSession } = useSessionExport();
 const { forkSession } = useSessionFork();
 const { setSessionPinned } = useSessionPin();
+const conversationSearch = useConversationSearchStore();
 
 const historyStore = useSessionHistoryStore();
 const syncStore = useAccountSyncStore();
@@ -774,6 +776,16 @@ function requestRename(session: ProjectSessionSearchResult) {
   });
 }
 
+/** Opens it here even if it also shows on another device: this one searches. */
+function requestSearch(session: ProjectSessionSearchResult) {
+  // On a phone the sidebar covers the conversation.
+  setOpenMobile(false);
+  return withProject(session, () => {
+    tabNavigation.openSession(session, session.projectId, { preview: true });
+    conversationSearch.request(session.id);
+  });
+}
+
 function requestFork(session: ProjectSessionSearchResult) {
   return withProject(session, () => void forkSession(session));
 }
@@ -1093,6 +1105,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         :project-name="projectNameOf"
                         :active-session-id="activeSessionId"
                         @open="openSession"
+                        @search="requestSearch"
                         @pin="setPinned"
                         @rename="requestRename"
                         @fork="requestFork"
@@ -1343,6 +1356,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                                 :groups="group.groups"
                                 :active-session-id="activeSessionId"
                                 @open="openSession"
+                                @search="requestSearch"
                                 @pin="setPinned"
                                 @rename="requestRename"
                                 @fork="requestFork"
@@ -1369,6 +1383,7 @@ function drop(event: DragEvent, projectId: string, groupId: string | null) {
                         :groups="group.groups"
                         :active-session-id="activeSessionId"
                         @open="openSession"
+                        @search="requestSearch"
                         @pin="setPinned"
                         @rename="requestRename"
                         @fork="requestFork"

@@ -9,6 +9,10 @@ Every release section here has a matching section in the Chinese changelog.
 
 ## [Unreleased]
 
+### Added
+
+- **Search within a conversation**: press `⌘/Ctrl + F`, or choose "Search conversation" in the "⋯" menu at the top right or in a conversation's right-click menu, to search everything you and Pine wrote in it, including older messages that are not loaded yet. Press Enter to jump to a match and highlight it, and Enter again for the next one.
+
 ### Fixed
 
 - When a tiled window is pulled off the screen's edge, becomes narrow, and is then tiled or enlarged again, the workbench on the right returns to its earlier width instead of taking up much of the window.

@@ -36,6 +36,7 @@ import {
   type MarkdownBlockView,
 } from "@/lib/markdownBlockView";
 import { cn } from "@/lib/utils";
+import { textKeyOf } from "@/lib/conversationSearch";
 import { summarizeThinking } from "@/lib/transcriptThinking";
 import { serializeAttachmentMessage } from "@/shared/attachments";
 import { parseAutomationRunMessage } from "@/shared/automationRunMessage";
@@ -483,6 +484,14 @@ const shownItems = computed<RenderItem[]>(() => {
   });
 });
 
+/** The key a search finds a reply's text by; item keys end in its index. */
+function itemTextKey(item: RenderItem): string {
+  return textKeyOf(
+    props.message.id,
+    Number(item.key.slice(item.key.indexOf(":") + 1)),
+  );
+}
+
 /** The tool calls an item stands for, whose one-time hints show below it. */
 function hintToolCalls(
   item: Extract<RenderItem, { kind: "toolCall" | "toolRun" | "work" }>,
@@ -878,6 +887,7 @@ onUnmounted(stopObservingUserText);
             v-else-if="
               item.kind === 'text' && inAssistant && !replyTyping(item)
             "
+            :data-text-key="itemTextKey(item)"
             :grow="!repliesWrittenAtMount.has(item.key)"
             :join-top="replyJoins.get(item.key)?.top"
             :join-bottom="replyJoins.get(item.key)?.bottom"
@@ -897,6 +907,7 @@ onUnmounted(stopObservingUserText);
                  edge (an interface block's control) is not cut off. -->
             <BubbleContent
               class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px! flow-root overflow-clip [overflow-clip-margin:4px]"
+              :data-text-key="itemTextKey(item)"
             >
               <ReuseReplyText :item="item" />
             </BubbleContent>
@@ -976,6 +987,7 @@ onUnmounted(stopObservingUserText);
         <ProjectAutomationRunMessage
           v-else-if="automationRun"
           :run="automationRun"
+          :text-key="textKeyOf(message.id)"
         />
         <div
           v-else-if="text"
@@ -1049,6 +1061,7 @@ onUnmounted(stopObservingUserText);
               >
                 <div
                   data-slot="user-message-text"
+                  :data-text-key="textKeyOf(message.id)"
                   class="pe-3.5 whitespace-pre-wrap"
                 >
                   {{ relay.body }}
@@ -1065,6 +1078,7 @@ onUnmounted(stopObservingUserText);
                   <div>
                     <div
                       data-slot="user-message-text"
+                      :data-text-key="textKeyOf(message.id)"
                       class="pe-3.5 whitespace-pre-wrap"
                     >
                       {{ relay.body }}

@@ -1787,6 +1787,7 @@ export default {
     moveToGroupAction: "移动到文件夹",
     removeFromGroupAction: "移出文件夹",
     renameAction: "重命名",
+    findAction: "搜索内容",
     forkAction: "创建副本",
     forkName: "{name}（副本）",
     exportAction: "导出",
@@ -2690,6 +2691,14 @@ export default {
       submit: "提交",
     },
     transcript: {
+      search: {
+        placeholder: "在对话中搜索",
+        results: "搜索结果",
+        noResults: "没有找到匹配的内容",
+        loading: "正在搜索更早的消息",
+        you: "你",
+        pine: "Pine",
+      },
       deleteMessage: "删除消息",
       confirmDeleteMessage: "确认删除",
       deleteMessageFailed: "无法删除消息",

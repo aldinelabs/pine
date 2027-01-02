@@ -1984,6 +1984,7 @@ export default {
     moveToGroupAction: "In Ordner verschieben",
     removeFromGroupAction: "Aus Ordner entfernen",
     renameAction: "Unterhaltung umbenennen",
+    findAction: "Unterhaltung durchsuchen",
     forkAction: "Unterhaltung duplizieren",
     forkName: "{name} (Kopie)",
     exportAction: "Unterhaltung exportieren",
@@ -2952,6 +2953,14 @@ export default {
       submit: "Absenden",
     },
     transcript: {
+      search: {
+        placeholder: "In der Unterhaltung suchen",
+        results: "Suchergebnisse",
+        noResults: "Keine Treffer gefunden",
+        loading: "Frühere Nachrichten werden durchsucht",
+        you: "Du",
+        pine: "Pine",
+      },
       deleteMessage: "Nachricht löschen",
       confirmDeleteMessage: "Löschen bestätigen",
       deleteMessageFailed: "Die Nachricht konnte nicht gelöscht werden",

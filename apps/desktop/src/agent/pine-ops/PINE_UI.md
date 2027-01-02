@@ -209,8 +209,8 @@ Top menu:
 - Orchestrator: opens the Orchestrator's tab (see Orchestrator tab). It stays
   above every project. Its row shows a small spinner while
   the Orchestrator works and a breathing amber dot while its conversation waits
-  for the user's approval or answer. Right-clicking it offers Export and
-  Clear conversation (as the tab's More actions menu).
+  for the user's approval or answer. Right-clicking it offers Search
+  conversation, Export and Clear conversation (as the tab's More actions menu).
 - Search sessions: opens the session search overlay, which searches titles and
   conversation content across every project.
 - New session: opens a new session tab.
@@ -271,7 +271,8 @@ Session list, one collapsible group per project, below Pinned:
   one level under their parent, joined to it by a tree line, and open like
   any session. A parent shows its five most recent sub-sessions, with a Show
   more row under them that reveals five more; collapsing and expanding the
-  parent goes back to five. Right-click for Pin conversation / Unpin
+  parent goes back to five. Right-click for Search conversation (opens the
+  session with its search panel), Pin conversation / Unpin
   conversation (sub-sessions have neither, as they follow their parent), Rename
   conversation, Fork conversation, Export conversation (Markdown), Move to
   folder / Remove from folder (not while pinned), and Delete conversation
@@ -353,9 +354,9 @@ Tab bar ("Open content"):
   project defaults to the most recent session activity, falling back to the
   last project chosen for a draft when history is not available.
 - More actions: for a file tab, Open, Reveal, Copy path, New folder, Rename,
-  Refresh and Move to trash; for a session tab, Pin / Unpin (not for a
-  sub-session), Rename, Fork, Export and Delete; for the Orchestrator's tab,
-  Export and Clear conversation.
+  Refresh and Move to trash; for a session tab, Search conversation, Pin /
+  Unpin (not for a sub-session), Rename, Fork, Export and Delete; for the
+  Orchestrator's tab, Search conversation, Export and Clear conversation.
 - A running session's tab title shimmers; a tab for an automation run keeps a
   workflow icon until the user replies to it. A sub-session's tab (one another
   session started) shows two speech bubbles instead of the single bubble of
@@ -647,6 +648,17 @@ From top to bottom:
      reply leaves that line out. The running turn says "Working" until it
      has written something, then shows its latest text so far. A reply that
      is only an interactive block reads "[Interactive content]".
+     Search conversation (Mod+F, the tab's More actions menu or the session's
+     right-click menu) opens a panel at the top right of the conversation. It
+     searches the whole conversation, including older messages not loaded
+     yet: what the user wrote and what Pine wrote, also between its steps,
+     but not its thinking or tool calls. Matches are listed newest first, each
+     under "You" or "Pine" with the text around it. Up / Down choose one;
+     Enter or a click scrolls to it, highlights it, opens the steps it is
+     folded in and folds the list. Enter then goes to the next match and
+     Shift+Enter to the previous one; the count (such as "2 / 14") shows or
+     hides the list. Esc or the close button closes the panel and removes the
+     highlight.
      Selecting text in the transcript shows a popover with Quote (adds it to
      the composer) and Follow up (opens a follow-up side chat on the passage).
      Follow up is unavailable while a reply is running, in a session with no
@@ -2672,6 +2684,9 @@ and Quit Pine. Quitting from the menu is the way to stop automations, Remote Con
 - Mod+Alt+B: toggle workbench (does nothing while no tab is open)
 - Mod+,: Pine Settings
 - Mod+K: search sessions
+- Mod+F: search the open conversation (Cmd+F on macOS; Ctrl+F there moves the
+  cursor in text fields); in the panel Up / Down choose, Enter goes to the
+  match and then to the next, Shift+Enter to the previous, Esc closes
 - Mod+P: Pine Settings › Projects
 - Alt+Up / Alt+Down on a focused project title in the left sidebar: move the
   project up / down

@@ -1953,6 +1953,7 @@ export default {
     moveToGroupAction: "Переместить в папку",
     removeFromGroupAction: "Убрать из папки",
     renameAction: "Переименовать разговор",
+    findAction: "Поиск по беседе",
     forkAction: "Создать копию беседы",
     forkName: "{name} (копия)",
     exportAction: "Экспортировать разговор",
@@ -2901,6 +2902,14 @@ export default {
       submit: "Отправить",
     },
     transcript: {
+      search: {
+        placeholder: "Поиск по беседе",
+        results: "Результаты поиска",
+        noResults: "Совпадений не найдено",
+        loading: "Идёт поиск в более ранних сообщениях",
+        you: "Вы",
+        pine: "Pine",
+      },
       deleteMessage: "Удалить сообщение",
       confirmDeleteMessage: "Подтвердить",
       deleteMessageFailed: "Не удалось удалить сообщение",

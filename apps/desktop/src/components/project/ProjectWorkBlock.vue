@@ -36,6 +36,7 @@ import { scaledPx } from "@/lib/fontScale";
 import { DURATION_MS, EASE_OUT_EXPO } from "@/lib/motion";
 import { useRetryingText } from "@/composables/useRetryingText";
 import { isNetworkError } from "@/lib/networkErrors";
+import { onTextRevealed } from "@/composables/useTranscriptJump";
 import { useThinkingDuration } from "@/composables/useThinkingDuration";
 import type { PineToolCall } from "@/shared/sessions";
 import ProjectThinkingLine from "./ProjectThinkingLine.vue";
@@ -530,6 +531,13 @@ function toggleExpanded(): void {
   isExpanded.value = !isExpanded.value;
   if (isExpanded.value && isLive.value) follow.openAtEnd();
 }
+// A search goes to text written between the steps, which the panel holds.
+onTextRevealed((key) => {
+  if (isExpanded.value || line.value?.key === key) return;
+  if (!props.segment.entries.some((entry) => entry.key === key)) return;
+  isExpanded.value = true;
+  follow.markUserIntent();
+});
 const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
 </script>
 
@@ -754,6 +762,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
                 </span>
                 <div
                   class="work-block-step-text transcript-prose min-w-0 flex-1"
+                  :data-text-key="entry.key"
                 >
                   <ProjectWorkText
                     :text="entry.text"
@@ -810,6 +819,7 @@ const [DefineCurrentLabel, ReuseCurrentLabel] = createReusableTemplate();
       >
         <BubbleContent
           class="transcript-prose -mx-px w-[calc(100%+2px)] max-w-none px-px! flow-root overflow-clip [overflow-clip-margin:4px]"
+          :data-text-key="line.key"
         >
           <ProjectWorkText
             :text="line.text"

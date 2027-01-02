@@ -7,6 +7,7 @@ import { useSessionStore } from "@/stores/session";
 import { useContentTabsStore } from "@/stores/contentTabs";
 import { useProjectStore } from "@/stores/project";
 import { useProjectIndexStore } from "@/stores/projectIndex";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useCommandMessageStore } from "@/stores/commandMessage";
 import { useQuickComposerHandoffStore } from "@/stores/quickComposerHandoff";
 import { createPinia, setActivePinia } from "pinia";
@@ -1689,5 +1690,107 @@ describe("ProjectSessionView floating composer handoff", () => {
     expect(projectIndex.pendingPrompt).toBeNull();
     expect(useContentTabsStore().isDraftUntouched("session-1")).toBe(false);
     wrapper.unmount();
+  });
+
+  describe("searching the conversation", () => {
+    const panel = '[data-slot="conversation-search"]';
+    const said = (id: string, text: string) => ({
+      id,
+      createdAt: "2026-09-03T00:00:00Z",
+      role: "user" as const,
+      status: "complete" as const,
+      blocks: [{ type: "text" as const, text }],
+    });
+    function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+      const event = new KeyboardEvent("keydown", {
+        key,
+        cancelable: true,
+        ...init,
+      });
+      window.dispatchEvent(event);
+      return event;
+    }
+
+    it("opens with the shortcut once there is a conversation, and Esc closes it first", async () => {
+      const focus = vi.fn();
+      const { wrapper } = mountView({
+        ProjectSessionComposer: {
+          name: "ProjectSessionComposer",
+          methods: { focus },
+          template: "<div />",
+        },
+      });
+      expect(press("f", { ctrlKey: true }).defaultPrevented).toBe(false);
+      await wrapper.setProps({ sessionId: "session-a" });
+      const abort = vi.spyOn(useSessionStore(), "abort").mockResolvedValue();
+      useSessionStore().stateFor("session-a").isRunning = true;
+      await flushPromises();
+
+      expect(press("f", { ctrlKey: true }).defaultPrevented).toBe(true);
+      await flushPromises();
+      expect(wrapper.find(panel).exists()).toBe(true);
+
+      press("Escape");
+      await flushPromises();
+      expect(wrapper.find(panel).exists()).toBe(false);
+      expect(abort).not.toHaveBeenCalled();
+      expect(focus).toHaveBeenCalledOnce();
+      press("Escape");
+      expect(abort).toHaveBeenCalledOnce();
+    });
+
+    it("opens when a menu asked for it", async () => {
+      const { wrapper } = mountView();
+      useConversationSearchStore().request("session-a");
+      await flushPromises();
+      expect(wrapper.find(panel).exists()).toBe(false);
+      await wrapper.setProps({ sessionId: "session-a" });
+      await flushPromises();
+      expect(wrapper.find(panel).exists()).toBe(true);
+      expect(useConversationSearchStore().requestedSessionId).toBeNull();
+    });
+
+    it("finds messages that were not loaded, and renders only the one it goes to", async () => {
+      const { wrapper } = mountView();
+      await wrapper.setProps({ sessionId: "session-a" });
+      const state = useSessionStore().stateFor("session-a");
+      state.messages = [said("m9", "newest")];
+      state.hasEarlierMessages = true;
+      let page = 8;
+      const load = vi
+        .spyOn(useSessionStore(), "loadEarlierMessages")
+        .mockImplementation(() => {
+          state.messages = [
+            said(`m${page}`, page === 2 ? "the needle" : "hay"),
+            ...state.messages,
+          ];
+          page -= 1;
+          state.hasEarlierMessages = page > 0;
+          return Promise.resolve();
+        });
+      await flushPromises();
+      const rendered = () =>
+        wrapper.findAllComponents({ name: "ProjectTranscriptMessage" }).length;
+      expect(rendered()).toBe(1);
+
+      press("f", { ctrlKey: true });
+      await flushPromises();
+      expect(load).not.toHaveBeenCalled();
+      const input = wrapper.get(`${panel} input`);
+      await input.setValue("needle");
+      await vi.waitFor(() =>
+        expect(
+          wrapper.findAll('[data-slot="conversation-search-match"]'),
+        ).toHaveLength(1),
+      );
+      await flushPromises();
+      expect(load).toHaveBeenCalledTimes(8);
+      expect(rendered()).toBe(1);
+
+      await input.trigger("keydown", { key: "Enter" });
+      await flushPromises();
+      // The match, the message before it and all after it.
+      expect(rendered()).toBe(9);
+    });
   });
 });

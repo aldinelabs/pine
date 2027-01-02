@@ -11,6 +11,7 @@ import {
   PinIcon,
   PinOffIcon,
   RefreshCwIcon,
+  SearchIcon,
   Trash2Icon,
 } from "@lucide/vue";
 import { storeToRefs } from "pinia";
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import SessionDeleteDialog from "@/components/sessions/SessionDeleteDialog.vue";
 import SessionRenameDialog from "@/components/sessions/SessionRenameDialog.vue";
+import ModifierShortcut from "@/components/window/ModifierShortcut.vue";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,6 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAfterMenuClose } from "@/composables/useAfterMenuClose";
 import { useContentTabNavigation } from "@/composables/useContentTabNavigation";
 import { useProjectFileChanges } from "@/composables/useProjectFileChanges";
 import { useSessionExport } from "@/composables/useSessionExport";
@@ -57,6 +60,7 @@ import { fileTargetPath, operateFileTarget } from "@/lib/filePreviewTarget";
 import type { ProjectFileOperation } from "@/shared/projectFiles";
 import type { PineSessionSummary } from "@/shared/sessions";
 import { isOrchestratorTab } from "@/stores/contentTabs";
+import { useConversationSearchStore } from "@/stores/conversationSearch";
 import { useProjectStore } from "@/stores/project";
 import { useSessionStore } from "@/stores/session";
 import { useSessionMovesStore } from "@/stores/sessionMoves";
@@ -72,6 +76,8 @@ const { exportSession } = useSessionExport();
 const { forkSession } = useSessionFork();
 const { setSessionPinned } = useSessionPin();
 const sessionMoves = useSessionMovesStore();
+const conversationSearch = useConversationSearchStore();
+const { afterClose, onCloseAutoFocus } = useAfterMenuClose();
 
 // Shortcuts for the active tab's context menu: session actions target the
 // active session tab, file actions target the active file tab, and tree-wide
@@ -126,6 +132,12 @@ const canFork = computed(() => {
     sessionMoves.stateOf(tab.projectId, tab.sessionId)?.phase === "away"
   );
 });
+
+/** The search takes the focus, not the button the menu opened from. */
+function searchConversation(): void {
+  const sessionId = activeSessionTab.value?.sessionId;
+  if (sessionId) afterClose(() => conversationSearch.request(sessionId));
+}
 
 function togglePin(): void {
   const tab = activeSessionTab.value;
@@ -285,7 +297,11 @@ async function trashActiveFile(): Promise<void> {
       </Button>
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" class="w-max min-w-36">
+    <DropdownMenuContent
+      align="end"
+      class="w-max min-w-36"
+      @close-auto-focus="onCloseAutoFocus"
+    >
       <DropdownMenuGroup v-if="activeFileTab">
         <DropdownMenuItem @select="runFileOperation('open')">
           <ExternalLinkIcon aria-hidden="true" />
@@ -322,6 +338,14 @@ async function trashActiveFile(): Promise<void> {
       </DropdownMenuGroup>
 
       <DropdownMenuGroup v-else-if="isActiveSession">
+        <DropdownMenuItem
+          :disabled="!activeSessionTab"
+          @select="searchConversation"
+        >
+          <SearchIcon aria-hidden="true" />
+          {{ t("sessions.findAction") }}
+          <ModifierShortcut class="ml-auto" key-label="F" />
+        </DropdownMenuItem>
         <DropdownMenuItem
           v-if="pinned !== undefined"
           :disabled="!targetSession"

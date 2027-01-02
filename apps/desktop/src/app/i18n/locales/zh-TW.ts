@@ -1793,6 +1793,7 @@ export default {
     moveToGroupAction: "移動到資料夾",
     removeFromGroupAction: "移出資料夾",
     renameAction: "重新命名",
+    findAction: "搜尋內容",
     forkAction: "建立副本",
     forkName: "{name}（副本）",
     exportAction: "匯出",
@@ -2697,6 +2698,14 @@ export default {
       submit: "提交",
     },
     transcript: {
+      search: {
+        placeholder: "在對話中搜尋",
+        results: "搜尋結果",
+        noResults: "找不到相符的內容",
+        loading: "正在搜尋較早的訊息",
+        you: "你",
+        pine: "Pine",
+      },
       deleteMessage: "刪除訊息",
       confirmDeleteMessage: "確認刪除",
       deleteMessageFailed: "無法刪除訊息",
