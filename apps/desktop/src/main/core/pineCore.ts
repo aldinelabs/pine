@@ -137,7 +137,8 @@ import { movePin } from "./sessionPins";
 import {
   deleteSessionCopy,
   notifyParentOf,
-  unlinkSession,
+  moveSessionLinks,
+  type MovedSession,
 } from "./subSessions";
 import { SubSessionUpdates } from "./subSessionUpdates";
 import { AskingDevices, askingDevice } from "../sessionMove/askingDevices";
@@ -1362,8 +1363,15 @@ export class PineCore {
     sessionId: string,
     state: PineSessionNotice["state"],
     turn: TurnAuthorship,
+    moved?: MovedSession,
   ): void {
-    void notifyParentOf(this, sessionId, state, turn).catch((error: unknown) =>
+    void notifyParentOf(
+      this,
+      sessionId,
+      state,
+      turn,
+      ...(moved ? [moved] : []),
+    ).catch((error: unknown) =>
       console.error("Failed to tell a session about its sub-session.", error),
     );
   }
@@ -1644,12 +1652,10 @@ export class PineCore {
       this.sessionListChanges.notify(ownerId);
     else if (finished && !this.sessionListChanges.flush(ownerId))
       this.notifyLibraryChanged("sessions", ownerId);
-    if (teleportProjectId)
-      void this.teleportSession(agentEvent.sessionId, teleportProjectId);
-    else if (turn) {
+    const report = (moved?: MovedSession): void => {
       // The parent's own stop already told it what happened; a stop by
       // another session reads as an ordinary end of the turn.
-      if (aborted !== "parent")
+      if (turn && aborted !== "parent")
         this.reportToParent(
           agentEvent.sessionId,
           aborted === "user"
@@ -1658,8 +1664,21 @@ export class PineCore {
               ? "failed"
               : "finished",
           turn,
+          moved,
         );
-    }
+    };
+    if (teleportProjectId) {
+      const { sessionId } = agentEvent;
+      const title = this.runtimes.summaryOfLiveSession(sessionId)?.name;
+      // Who still follows it there hears of the turn it moved in.
+      void this.teleportSession(sessionId, teleportProjectId).then((moved) =>
+        report(
+          moved
+            ? { projectId: teleportProjectId, ...(title ? { title } : {}) }
+            : undefined,
+        ),
+      );
+    } else report();
     const scheduled = finished && this.afterReply.get(agentEvent.sessionId);
     if (scheduled) {
       this.afterReply.delete(agentEvent.sessionId);
@@ -2013,21 +2032,23 @@ export class PineCore {
     this.agentHost.respondHostRequest(event.requestId, reply);
   }
 
+  /** Whether the session is in the project now. */
   private async teleportSession(
     sessionId: string,
     projectId: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    let isMoved = false;
     try {
       const project = await this.repository.open(projectId);
       const dataPaths = this.repository.dataPaths(projectId);
       const recipients = this.runtimes.clientsOfSession(sessionId);
       const { fromProjectId, webContentsId } =
         await this.runtimes.teleportSession(sessionId, project, dataPaths);
+      isMoved = true;
       this.tellWeChat((wechat) =>
         wechat.sessionMoved(sessionId, fromProjectId, projectId),
       );
-      // Sub-sessions stay in their project; a moved session leaves the tree.
-      await unlinkSession(this, fromProjectId, sessionId);
+      await moveSessionLinks(this, sessionId, fromProjectId, projectId);
       // The session has already moved; failing to carry its pin must not
       // keep the windows from hearing about it.
       await movePin(this, sessionId, fromProjectId, projectId).catch(
@@ -2049,5 +2070,6 @@ export class PineCore {
     } catch (error) {
       console.error("Failed to move a session to another project.", error);
     }
+    return isMoved;
   }
 }

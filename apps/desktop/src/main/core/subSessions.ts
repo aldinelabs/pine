@@ -362,6 +362,12 @@ function replyToUser(messages: readonly PineTextMessage[]): string {
   return lastReply(messages.slice(lastUserIndex(messages) + 1));
 }
 
+/** A session that moved as its turn ended, and is not open there yet. */
+export interface MovedSession {
+  projectId: string;
+  title?: string;
+}
+
 /**
  * Tells a sub-session's parent what it is doing now. A parent no window has
  * open is resumed in the background, so it can carry on unattended.
@@ -377,11 +383,13 @@ export async function notifyParentOf(
   sessionId: string,
   state: PineSessionNotice["state"],
   turn: TurnAuthorship,
+  moved?: MovedSession,
 ): Promise<void> {
   const { repository, runtimes } = core;
-  const live = runtimes.projectOfLiveSession(sessionId);
-  if (!live) return;
-  const project = await repository.get(live.id);
+  const projectId =
+    moved?.projectId ?? runtimes.projectOfLiveSession(sessionId)?.id;
+  if (!projectId) return;
+  const project = await repository.get(projectId);
   const parentId = parentOf(project, sessionId);
   if (!parentId) return;
   const owner =
@@ -395,7 +403,7 @@ export async function notifyParentOf(
     undefined,
     10,
   );
-  const title = runtimes.summaryOfLiveSession(sessionId)?.name;
+  const title = runtimes.summaryOfLiveSession(sessionId)?.name ?? moved?.title;
   const notice: PineSessionNotice = {
     sessionId,
     projectId: project.id,
@@ -543,8 +551,33 @@ async function forgetDeleted(
   await forgetUpdates(core, project.id, [...gone]);
 }
 
+/**
+ * Updates a session's links as it moves to another project: its sub-sessions
+ * stay and become top-level, and it leaves a parent in the project it left.
+ * The Orchestrator has its sessions in any project, so it keeps this one.
+ */
+export async function moveSessionLinks(
+  core: PineCore,
+  sessionId: string,
+  fromProjectId: string,
+  projectId: string,
+): Promise<void> {
+  const from = await core.repository.get(fromProjectId);
+  const parent = parentOf(from, sessionId);
+  const parentProject = parentProjectOf(from, sessionId);
+  await unlinkSession(core, fromProjectId, sessionId);
+  if (!parent || !(await core.assistant.isConversation(parent, parentProject)))
+    return;
+  await core.repository.updateSessionParents(
+    projectId,
+    (parents) => ({ ...parents, [sessionId]: parent }),
+    parentProject === projectId ? {} : { [sessionId]: parentProject },
+  );
+  core.notifyLibraryChanged("projects");
+}
+
 /** Drops a session's links when it leaves its project; its sub-sessions become top-level. */
-export async function unlinkSession(
+async function unlinkSession(
   core: PineCore,
   projectId: string,
   sessionId: string,

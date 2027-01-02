@@ -1421,7 +1421,8 @@ differences:
   the user to the place on the computer (for example More › Automations, or
   `.auto <name> on` in WeChat).
 
-A session the Orchestrator dispatched shows "Dispatched by the Orchestrator", with its network icon, at the
+A session the Orchestrator dispatched keeps reporting to it after it moves to
+another project. It shows "Dispatched by the Orchestrator", with its network icon, at the
 top of its transcript; clicking it opens the Orchestrator's tab. When it
 also has a WeChat label, the two sit in one row with a dot between them. Its first
 message shows only the task the Orchestrator handed over, and until the
